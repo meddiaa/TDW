@@ -2,25 +2,26 @@
 
 Projet du module **TDW** — 2CS-SIL, École Supérieure d'Informatique (ESI), année 2026/2027.
 
-Plateforme permettant aux établissements universitaires de **préparer, classifier et soumettre** leurs projets
-(recherche, coopération internationale, mobilité, formation…) et d'en enregistrer les résultats, et au **ministère**
-de centraliser, filtrer et analyser ces données (tableaux de bord, analyse des causes d'échec, partenaires
+Plateforme nationale de suivi et d'aide à la décision pour les projets universitaires de coopération et de recherche
+internationaux. Elle comprend un **espace pour les porteurs de projet**, une **interface de gestion et d'administration**
+et un **espace ministériel de consultation et d'analyse** (tableaux de bord, analyse des causes d'échec, partenaires
 internationaux, carte mondiale interactive) pour le pilotage et l'aide à la décision.
 
 > 🚧 Projet en cours de développement — livraison et démonstration le **17/01/2027**.
 
 ## Technologies
 
-HTML5 · CSS3 · JavaScript · jQuery · Ajax · PHP (POO, architecture **MVC**) · MySQL (WAMP / XAMPP)
+HTML5 · CSS3 · JavaScript · jQuery · Ajax · PHP (POO, architecture **MVC**, PDO) · MySQL (WampServer)
 
 Bibliothèques externes (après accord de l'enseignant) : *à compléter* (ex. Leaflet + OpenStreetMap pour la carte).
 
 ## Installation
 
-1. Copier le dossier du projet dans `www/` (WAMP) ou `htdocs/` (XAMPP).
+1. Copier le dossier du projet dans `www/` (WampServer).
 2. Ouvrir phpMyAdmin et importer `database/TDW.sql`
    (crée la base **`TDW`**, interclassement **`utf8mb4_bin`**).
-3. Connexion MySQL : utilisateur `root`, mot de passe vide.
+3. Connexion MySQL : utilisateur `root`, mot de passe vide. Le port MySQL est paramétrable dans `app/config/`
+   (3308 sur le poste de développement, 3306 par défaut sur WampServer).
 4. Ouvrir `http://localhost/<nom-du-dossier>/index.php`.
 
 ## Comptes de démonstration
