@@ -1,62 +1,53 @@
 # Roadmap
 
-Deadline: **demo + final deliverable on 17/01/2027**. Progress is evaluated at every session; course 1 calendar (p. 51)
-lists the weeks of **2, 9 and 16 January** → session deliverables to confirm (Q20). Small, frequent commits.
-Agents: update checkboxes when a task is done.
+Deadline: **demo + final deliverable on 17/01/2027** (Course 1 p. 51: *Semaine 02/01 Séance projet*, *Semaine 09/01 Évaluation intermédiaire*, *Semaine 16/01 Évaluation finale — 5 min/étudiant*).
+Agents: work one task at a time, keep commits small, update checkboxes, and explain every piece of code for the defense (Course 1 p. 53).
 
-## Phase 0 — Scaffold & analysis (25–27 Dec)
-- [x] Read subject, write [requirements.md](requirements.md)
-- [x] Project structure, git repo, `.gitignore`, agent instructions
-- [x] Integrate professor's clarifications (25/12)
-- [ ] Send P1 questions of [questions-prof.md](questions-prof.md) (collation, natures, confidential entry, accounts, deadlines, domains, e-mail, libraries)
-- [ ] Validate data model in [data-model.md](data-model.md)
+## Phase 0 — Scaffold, requirements & local WampServer check (25–26 Dec)
+- [x] Read subject PDF & course slides (Courses 1–6), write [requirements.md](requirements.md)
+- [x] Project folder structure, git repo, `.gitignore`, cross-agent `AGENTS.md`
+- [x] Integrate professor's clarifications & answers (collation `utf8mb4_bin`, single nature, confidential projects, accounts, porteur-only archive/restore, approved libraries, dynamic home page structure)
+- [x] Verify local WampServer (`C:\wamp64`, Apache :80, MySQL :3308, `TDW` DB) & finalize conceptual [data-model.md](data-model.md)
 
-## Phase 1 — Foundations (27–31 Dec) · T1, T2, T5
-- [ ] `database/schema.sql` (TDW, utf8mb4_bin everywhere) — after Q14
-- [ ] Config file (host, **port 3308**, db, user, password) + PDO class (course 5)
-- [ ] MVC core classes (router, base controller/model/view, session, auth, CSRF, validator, upload)
-- [ ] Layouts + reusable components (header, footer, menu, generic table, flash messages)
-- [ ] Login / logout / roles, `admin/admin` & `user/user`
-- [ ] Registration: institutional domain check, confirmation e-mail (or outbox), 24 h lazy purge, establishment approval
-- [ ] First seed data (reference tables)
+## Phase 1 — Foundations, Vendor Assets & Dynamic Public Home Page (26–31 Dec) · T1, T2, T3, T5
+- [ ] Download local copies of approved libraries/data into `assets/vendor/` & `assets/data/` (jQuery, Bootstrap/Tailwind, Chart.js, Leaflet, Natural Earth 1:110m countries GeoJSON)
+- [ ] Write & import `database/schema.sql` (`TDW`, `utf8mb4_bin` on DB and every table) + initial `database/seed.sql` (≥ 3 meaningful Algerian rows per table: **ESI, ESTIN, USTHB**, `admin/admin`, `user/user`, menus, slides, natures, portées, programmes, calls…)
+- [ ] MVC core classes (`app/config/`, separate `Database` PDO class with `ATTR_EMULATE_PREPARES = false`, base `Model`, `View`, `Controller`, `Router`, `Session`, `Auth`, `Csrf`, `Validator`, `Upload`) + `index.php`
+- [ ] Reusable OOP View components (`PublicLayoutView`, `EspaceLayoutView`, `NavbarView` sticky + hover level-2 dropdowns, `DiaporamaView` 4-image CSS `@keyframes` slideshow, generic `TableView` with jQuery sort & column search, `FooterView` with `mailto:`)
+- [ ] **Dynamic Public Home Page** (`AccueilController` + `AccueilView`) fulfilling Course Objectifs 1–6 (sticky menu, slideshow, description, calls/news, members/projects table with merged cells + dotted/grey/alternating CSS + jQuery sort/search, HTML5 video, footer)
+- [ ] Auth & Accounts (`AuthController` + `AuthView` — Course 6 Objectif 9): login (`admin/admin`, `user/user`, establishment gestionnaires), logout, researcher registration blocking Gmail/Yahoo/etc. + checking admin domain whitelist, 24 h email confirmation (with local demo outbox + lazy purge), establishment gestionnaire approval
 
-## Milestone — week of 2 Jan: foundations + accounts working
+## 🎯 Milestone 1 — Week of 02/01/2027 (*Séance projet*)
+Foundations, DB `TDW` (`utf8mb4_bin`), dynamic public home page, and complete authentication/registration flows working.
 
-## Phase 2 — Volets 1 & 2 (1–6 Jan) · 6 pts
-- [ ] Intentions (+ support needs), porteur transitions intention → brouillon → préparation → soumis
-- [ ] Direct declaration of a project / past submission
-- [ ] Project form: portée, nature(s), establishment, programme/call, dates, partners, documents, budget estimate (optional for mobilité ECM)
-- [ ] Edit-until-submitted, archive (no delete), status history timeline
-- [ ] External feedback (accepted / revision / refused + external reason), deadline, gestionnaire takeover
-- [ ] Abandon / non-submission causes; confidential entry by gestionnaire (after Q4)
+## Phase 2 — Volets 1 & 2: Project Management, Confidential Ideas & Lifecycle (01–05 Jan) · 6 pts
+- [ ] Porteur space: declare intention (standard or **confidential**: title + portée + nature only until official assignment by gestionnaire), express support needs
+- [ ] Porteur transitions `intention → brouillon → préparation → soumis`, plus direct project / past-submission declaration
+- [ ] Full project form & detail sheet: single `portée` + single `nature`, programme & call, dates, team members table, partners, documents upload, optional/estimated budget
+- [ ] Edit lock once `soumis`; **porteur-only archive & restore** (`archived_at`); full status history timeline
+- [ ] External feedback (`acceptation`, `revision_demandee`, `refus` + external body motif + evaluator comments/recommendations) with deadline & gestionnaire takeover
+- [ ] Abandon / non-submission structured failure causes; gestionnaire establishment dashboard
 
-## Phase 3 — Volets 6 & 3 (6–9 Jan) · 5 pts
-- [ ] Partners: create-if-not-exists (normalised dedup), link to projects, filters
-- [ ] National table: search, combinable Ajax filters, open calls first / closed on demand, project detail
+## Phase 3 — Volets 6 & 3: International Partners & National Consultation (05–08 Jan) · 5 pts
+- [ ] International partners module: add-if-not-exists (case-normalised dedup on `utf8mb4_bin`), link to projects, partner stats & filters (country, continent, active partners, submitted vs accepted)
+- [ ] Ministry national consultation table: search (title, establishment, porteur, programme) + combinable Ajax filters (portée, nature, status, period, region, establishment, outcome) + **open calls first / closed calls on demand** + detailed project view
 
-## Milestone — week of 9 Jan: volets 1, 2, 3, 6 demonstrable
+## 🎯 Milestone 2 — Week of 09/01/2027 (*Évaluation intermédiaire du projet*)
+Volets 1, 2, 3, and 6 fully functional and demonstrable across Porteur, Gestionnaire, and Ministère accounts.
 
-## Phase 4 — Volets 4 & 5 (9–12 Jan) · 5 pts
-- [ ] Stats model + JSON endpoints; dashboard (cards, bars, pie, evolution, pipeline)
-- [ ] Failure causes & support needs analysis, evaluator comments, charts + summary tables
+## Phase 4 — Volets 4 & 5: National Dashboard & Failure/Support Analytics (09–12 Jan) · 5 pts
+- [ ] `StatistiqueModel` + JSON Ajax endpoints
+- [ ] National Dashboard (**Chart.js** + KPI cards + visual project pipeline): intentions, drafts, submitted, accepted/refused/pending, transformation & acceptance rates, breakdowns by programme, establishment, region, year, and partners by region/country
+- [ ] Failure causes & support needs analytics: rankings of non-submission & refusal motifs, programme/establishment comparisons, support needs expressed by porteurs, evaluator comments synthesis
 
-## Phase 5 — Volet 7 (12–14 Jan) · 3 pts
-- [ ] Leaflet map (after approval): countries, counts, continent → country, popups → partner/project pages
+## Phase 5 — Volet 7: Interactive World Map of Collaborations (12–14 Jan) · 3 pts
+- [ ] **Leaflet + OpenStreetMap + Natural Earth 1:110m GeoJSON** interactive map: zoom/pan, choropleth/markers for partner countries, partner & project counts per country, **continent → country navigation** (e.g. Europe → Sweden → Swedish partner universities, Algerian establishments, joint projects), links to partner & project sheets
 
-## Phase 6 — Public & admin polish (13–15 Jan) · T3, T4, ★
-- [ ] Public pages (slideshow, programmes, open calls, news) — fully dynamic
-- [ ] Admin: reference data, establishment accounts, domains, deadlines, content & images
-- [ ] Innovation feature(s)
+## Phase 6 — Admin Back-Office & Innovation Polish (14–15 Jan) · T4, ★
+- [ ] Complete Admin space: create establishment accounts, configure accepted/blocked email domains, manage `portée` & `nature` lists, programmes/calls, causes, and **all dynamic public content & images** (menus, diaporama slides, news, home video, site settings)
+- [ ] Innovation feature (1 pt): QR code on project detail sheets + CSV/printable export + deadline early-warning badges
 
-## Milestone — week of 16 Jan / 17 Jan: final demo
-- [ ] Rich seed data covering every status, cause, year, continent, overdue/confidential/direct cases
-- [ ] Security pass + responsive check; run [submission-checklist.md](submission-checklist.md)
-- [ ] Export `database/TDW.sql`, final README, push to GitHub; defense prep
-
-## Innovation ideas (1 pt)
-- QR code on each project sheet linking to its detail page.
-- CSV / printable export of the filtered national table and dashboard.
-- Early-warning panel: drafts near a call deadline, idle intentions, feedback deadlines about to expire.
-- Partner suggestions for a project (partners active in the same programme/country).
-- "Ministry questions" page: one card per question of the subject linking to the right filtered view.
-- Dark mode / accessibility options.
+## 🎯 Milestone 3 — Week of 16/01 & 17/01/2027 (*Évaluation finale — 5 min/étudiant*)
+- [ ] Rich, realistic Algerian seed data verified across every table (≥ 3 meaningful rows/table)
+- [ ] Run [submission-checklist.md](submission-checklist.md), export final `database/TDW.sql` via phpMyAdmin, push clean repo to GitHub
+- [ ] Defense study guide review (ensure 100% line-by-line mastery of every PHP/JS/SQL/CSS file)

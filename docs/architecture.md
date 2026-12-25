@@ -1,151 +1,148 @@
 # Architecture
 
-## Stack (imposed)
+## Stack & Approved Libraries
 
-- **Server**: **WampServer** (Apache + PHP 8.x + MySQL + phpMyAdmin). No CLI-only PHP/MySQL setup.
-  On the dev machine MySQL listens on **`127.0.0.1:3308`** → host, port, db name, user, password live in **one config file**
-  (`app/config/`) and the PDO DSN is built from it, so the port can be changed for the delivery.
-- **Back-end**: plain PHP, object-oriented, **MVC with classes for models, views and controllers**. No framework, no Composer.
-- **Front-end**: HTML5, CSS3 (modular files, animations), JavaScript, **jQuery**, **Ajax** (JSON endpoints).
-- **Map**: Leaflet + OpenStreetMap (suggested by the professor).
-- **DB**: MySQL database `TDW`, `root` / empty password, collation `utf8mb4_bin` on DB **and** every table.
-- **No `.htaccess`** → routing through query parameters on a single front controller.
-- **DB access**: PDO + prepared statements + server-side validation, following **course 5**.
-- **E-mails**: confirmation e-mails via PHP `mail()` if allowed/configured, otherwise a demo outbox (pending Q21).
+- **Server**: **WampServer** (`C:\wamp64` on dev machine: Apache 2.4.71 on port `80`, PHP 8.x, MySQL 9.7.4 on `127.0.0.1:3308`, phpMyAdmin).
+  All DB connection settings (`host`, `port`, `dbname = TDW`, `user = root`, `password = ''`) live in **one config file** (`app/config/`), making the port configurable in one line for grading.
+- **Back-end**: plain PHP 8.x, OOP, **MVC with classes for Models, Views AND Controllers** (Course 6, Objectif 9).
+  Database access strictly in a dedicated PDO connection/base-model class (`PDO::ATTR_EMULATE_PREPARES => false`, prepared statements, server-side validation — Course 5).
+- **Front-end**: HTML5, CSS3 (modular custom CSS showcasing course features + professor-approved **Bootstrap** / **Tailwind**), JavaScript, **jQuery**, **Ajax** (`$.ajax` / `$.getJSON`).
+- **Visualisations & Map (professor-approved, vendored locally in `assets/vendor/` & `assets/data/`)**:
+  - **Chart.js** — histograms, pie/doughnut charts, evolution curves, failure rankings.
+  - **Leaflet** + **OpenStreetMap** tiles + **Natural Earth 1:110m countries GeoJSON** — interactive world map with continent → country navigation.
+- **Database**: MySQL `TDW`, `root` / `''`, collation **`utf8mb4_bin`** on DB and every table.
+- **No `.htaccess`** → single entry point `index.php` with query-string routing (`index.php?c=...&a=...`).
 
-## Request flow
+## Request Flow
 
 ```mermaid
 flowchart LR
     B["Browser (HTML / jQuery Ajax)"] --> FC["index.php (front controller)"]
     FC --> R["Router"]
-    R --> C["Controller (role check, input validation)"]
-    C --> M["Model (PDO, business rules)"]
-    M --> DB[("MySQL TDW")]
-    C --> V["View class (layout + components)"]
+    R --> C["Controller class (auth/role/CSRF, validation)"]
+    C --> M["Model class (PDO prepared statements)"]
+    M --> DB[("MySQL TDW (utf8mb4_bin)")]
+    C --> V["View class (layout + reusable components)"]
     V --> B
-    C -- "JSON for Ajax" --> B
+    C -- "JSON {success, data, message}" --> B
 ```
 
-- URLs look like `index.php?c=projet&a=show&id=12` (exact parameter names to be fixed when the core is written).
-- Ajax calls hit the same front controller and receive JSON.
+## Public Home Page Structure (from Course Objectifs 1–9)
 
-## Folder structure
+Every block below is rendered by OOP View classes from dynamic database tables (manageable by the admin — zero hard-coded content or images):
+
+```mermaid
+flowchart TD
+    NAV["1. Sticky Top Horizontal Navbar (level-1 items + hover-only level-2 dropdowns + Login/Register)"]
+    HERO["2. Dynamic Site Title (stylized display font) + 4-Image CSS Diaporama (5% side margins, 2% black gap, slow L→R infinite loop, pause on hover)"]
+    DESC["3. Dynamic Platform Description & Key Figures"]
+    CALLS["4. Active Calls & Programmes / News Cards (open calls first)"]
+    TBL["5. Dynamic Table Showcase / Public Projects & Team Structure (merged common cells rowspan/colspan, dotted borders, light-grey 1st row & 1st col, alternating rows, jQuery sort & column search)"]
+    FORM["6. Project Intention / Proposal Section (form displayed ONLY to authenticated porteurs; CTA to login/register for visitors)"]
+    VID["7. Dynamic Embedded HTML5 Video"]
+    FOOT["8. Footer (dynamic links, institutional partners, mailto: contact link)"]
+    NAV --> HERO --> DESC --> CALLS --> TBL --> FORM --> VID --> FOOT
+```
+
+## Folder Structure
 
 ```
 Projet_vf/
-├── index.php                 # Single entry point (front controller) — to be written
+├── index.php                 # Single entry point (front controller)
 ├── app/
-│   ├── config/               # App + DB configuration (TDW, root, '' — committed on purpose)
-│   ├── core/                 # Framework base classes: Router, Database (PDO singleton), Controller,
-│   │                         #   Model, View, Session, Auth, Csrf, Validator, Upload…
-│   ├── helpers/              # Reusable utility library (formatting, escaping, dates, pagination…)
-│   ├── controllers/          # One controller class per resource (ProjetController, PartenaireController…)
-│   ├── models/               # One model class per entity / aggregate (ProjetModel, StatistiqueModel…)
-│   └── views/                # View classes (views are classes too)
-│       ├── layouts/          #   Page skeletons per interface (public, back-office)
-│       ├── components/       #   Reusable UI pieces: header, footer, menu, generic table, filters, charts, cards
-│       ├── public/           #   Visitor pages (home, calls, programmes, news, login)
-│       ├── porteur/          #   Project holder space (my projects, history, forms)
-│       ├── gestionnaire/     #   Establishment manager space (lifecycle, decisions, reasons)
-│       ├── ministere/        #   National table, dashboard, failure analysis, partners, world map
-│       └── admin/            #   Users, reference data, public content & images
+│   ├── config/               # DB & app configuration (TDW, 127.0.0.1, port 3308, root, '')
+│   ├── core/                 # Database (separate PDO class), Model, View, Controller, Router,
+│   │                         #   Session, Auth, Csrf, Validator, Upload
+│   ├── helpers/              # Reusable utility functions (escaping, dates, formatting, slugs)
+│   ├── controllers/          # AccueilController, AuthController, ProjetController, PartenaireController,
+│   │                         #   ConsultationController, TableauBordController, CarteController, AdminController…
+│   ├── models/               # UtilisateurModel, ProjetModel, PartenaireModel, StatistiqueModel, ContenuModel…
+│   └── views/                # OOP View classes (every view is a PHP class, per Course 6 Objectif 9)
+│       ├── layouts/          #   PublicLayoutView, EspaceLayoutView (porteur / gestionnaire / ministère / admin)
+│       ├── components/       #   NavbarView, DiaporamaView, TableView (generic reusable table), FooterView, AlertView
+│       ├── public/           #   AccueilView, AppelPublicView, AuthView…
+│       ├── porteur/          #   PorteurProjetView, PorteurHistoriqueView…
+│       ├── gestionnaire/     #   GestionnaireProjetView, GestionnaireAdhesionView…
+│       ├── ministere/        #   ConsultationNationaleView, TableauBordView, AnalyseEchecView, CarteMondeView…
+│       └── admin/            #   AdminUtilisateurView, AdminReferentielView, AdminContenuView…
 ├── assets/
 │   ├── css/
-│   │   ├── base/             # reset, variables, typography
-│   │   ├── components/       # buttons, forms, tables, cards, modals…
-│   │   └── pages/            # page-specific styles
+│   │   ├── base/             # variables, typography (@font-face), responsive media queries
+│   │   ├── components/       # sticky hover menu, CSS diaporama (@keyframes), course-styled tables, forms, cards
+│   │   └── pages/            # dashboard, pipeline, map, back-office
 │   ├── js/
-│   │   └── modules/          # one JS module per feature (filters, dashboard, map, forms…)
-│   ├── img/                  # static UI images only (icons, placeholders) — content images are dynamic
-│   ├── data/                 # static datasets (e.g. world countries GeoJSON — pending approval)
-│   └── vendor/               # local copies of approved libraries (jQuery, Leaflet, …) — no CDN dependency
+│   │   └── modules/          # table-sort-search.js (jQuery), ajax-filters.js, dashboard-charts.js, world-map.js…
+│   ├── img/                  # static UI icons/placeholders only
+│   ├── data/                 # ne_110m_admin_0_countries.geojson (Natural Earth 1:110m)
+│   └── vendor/               # local copies of jQuery, Bootstrap/Tailwind, Chart.js, Leaflet
 ├── uploads/
-│   ├── documents/            # runtime uploads (git-ignored)
-│   ├── images/               # runtime uploads (git-ignored)
-│   └── demo/                 # images/documents referenced by seed data (COMMITTED)
-├── database/                 # schema + seed SQL, final phpMyAdmin export (TDW.sql)
-└── docs/                     # requirements, architecture, data model, roadmap, decisions, questions
+│   ├── documents/            # runtime project attachments (git-ignored)
+│   ├── images/               # runtime uploaded images (git-ignored)
+│   └── demo/                 # seeded slideshow images, logos, demo video, sample PDFs (COMMITTED)
+├── database/                 # schema.sql, seed.sql, and final phpMyAdmin export TDW.sql
+└── docs/                     # project documentation
 ```
 
-## MVC conventions
+## Three Spaces & Role Matrix
 
-| Layer | Responsibility | Must NOT |
-|---|---|---|
-| Model | SQL via PDO prepared statements, business rules (status transitions, edit lock, archive-not-delete, partner dedup), aggregates for stats | echo HTML, read `$_GET/$_POST` directly |
-| View (class) | Build HTML from data it receives; escape every output; compose layouts + components | run SQL, contain business rules |
-| Controller | Read & validate input, check auth/role/CSRF, call models, pick view or return JSON | contain SQL or large HTML |
-
-- Every PHP file except `index.php` starts with a guard that exits if accessed directly (replacement for `.htaccess` protection).
-- Generic components are preferred over copy-paste (the subject explicitly grades reuse: generic table, templates, utility library).
-
-## Three spaces & roles
-
-Porteur space · Management & administration interface · Ministry consultation & analysis space (+ public pages).
-
-| Area | Visitor | Porteur | Gestionnaire | Ministère | Admin |
+| Capability | Visitor | Porteur (`user`) | Gestionnaire (ESI, ESTIN, USTHB…) | Ministère | Admin (`admin`) |
 |---|:-:|:-:|:-:|:-:|:-:|
-| Public pages, registration (institutional e-mail) | ✔ | ✔ | ✔ | ✔ | ✔ |
-| Own intentions/projects: create, move intention→brouillon→préparation, submit, enter feedback, history | | ✔ | | | |
-| Directly declare a project / an already-made submission | | ✔ | | | |
-| Approve researchers joining the establishment | | | ✔ | | (✔) |
-| Enter feedback / refusal reason **after the porteur's deadline** | | | ✔ | | (✔) |
-| Confidential entry on behalf of a porteur (Q4) | | | ✔ | | |
-| Establishment projects follow-up | | | ✔ (own est.) | | ✔ |
-| National table, dashboard, failure analysis, partners, map | | | (own est.?) | ✔ | ✔ |
-| Establishment accounts, institutional domains, reference data, deadlines, content/images | | | | (transmits accounts) | ✔ |
+| Dynamic public home page, calls, video, contact | ✔ | ✔ | ✔ | ✔ | ✔ |
+| Self-register (blocks Gmail/Yahoo… + checks admin domain whitelist) | ✔ | | | | |
+| Declare intention (standard or **confidential**: title + type only) | | ✔ | | | |
+| Move own project `intention → brouillon → préparation → soumis` & direct declaration | | ✔ | | | |
+| **Archive and restore** own non-submitted items | | ✔ | | | |
+| Enter external feedback & refusal reason within deadline | | ✔ | | | |
+| Approve researcher membership to establishment | | | ✔ (own est.) | | ✔ |
+| Officially assign/validate confidential intention to porteur | | | ✔ (own est.) | | ✔ |
+| Take over external feedback / refusal reason **after deadline** | | | ✔ (own est.) | | ✔ |
+| Follow establishment projects & difficulties | | | ✔ (own est.) | | ✔ |
+| National table, combinable filters, dashboard, failure & partner analysis, world map | | | | ✔ | ✔ |
+| Create establishment accounts, configure email domains, portées, natures, content & images | | | | | ✔ |
 
-## Account flows
+## Account Registration & Login Flow
 
 ```mermaid
 sequenceDiagram
     participant R as Researcher
     participant P as Platform
-    participant G as Gestionnaire (establishment)
-    R->>P: Register with institutional e-mail
-    P->>P: Reject public domains (gmail, outlook, yahoo...), match domain to establishment
-    P-->>R: Confirmation e-mail (token valid 24 h)
-    alt confirmed within 24 h
-        R->>P: Click confirmation link
-        P->>G: Membership request pending
-        G->>P: Approve or reject
-        P-->>R: Access to porteur space if approved
-    else not confirmed within 24 h
-        P->>P: Account deleted (lazy purge, no cron)
+    participant G as Establishment Gestionnaire
+    R->>P: Register (login, institutional email, establishment, password)
+    P->>P: 1. Reject blacklisted public domains (gmail, yahoo, outlook...)
+    P->>P: 2. Verify domain is in admin's accepted institutional domains
+    P-->>R: Send confirmation link (24 h token; also logged in demo outbox)
+    alt Confirmed within 24 h
+        R->>P: Confirm email within 24 h
+        P->>G: Pending establishment membership approval
+        G->>P: Approve researcher
+        P-->>R: Full access to Porteur space
+    else Unconfirmed > 24 h
+        P->>P: Lazy purge deletes unconfirmed account
     end
 ```
 
-- Establishment (gestionnaire) accounts: created per university, transmitted by the ministry (exact flow → Q15).
-- `user/user` and `admin/admin` are seeded already confirmed / approved.
+- **Demo accounts**: `admin` / `admin` and `user` / `user` authenticate by `login` (or email) and are seeded as confirmed + approved so the professor can log in immediately.
+- **Establishment accounts**: seeded with at least 3 valid gestionnaire accounts (**ESI**, **ESTIN**, **USTHB**), plus at least 1 **Ministère** account.
 
-## Project lifecycle (state machine)
+## Project Lifecycle (State Machine)
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Intention : porteur declares idea (+ support need)
-    [*] --> Brouillon : direct declaration
+    [*] --> Intention : porteur declares idea (optional: confidentiel = title + type only)
+    [*] --> Brouillon : direct project declaration
     [*] --> Soumis : already-made submission declared
-    Intention --> Brouillon : porteur
+    Intention --> Brouillon : porteur (once assigned if confidential; fills details)
     Brouillon --> Preparation : porteur
-    Preparation --> Soumis : porteur
+    Preparation --> Soumis : porteur (locks core project edits)
     Soumis --> Evaluation
     Evaluation --> Accepte : feedback entered
     Evaluation --> Revision : revision requested
-    Evaluation --> Refuse : feedback + external reason
-    Revision --> Preparation : Q22
-    Intention --> Abandonne : reason required
-    Brouillon --> Abandonne : reason required
-    Preparation --> Abandonne : reason required
-    Refuse --> [*]
-    Accepte --> [*]
-    Abandonne --> [*]
+    Evaluation --> Refuse : feedback + external body motif
+    Revision --> Preparation : unlocks for revision
+    Intention --> Abandonne : motif required
+    Brouillon --> Abandonne : motif required
+    Preparation --> Abandonne : motif required
 ```
 
-- The **porteur** declares every transition himself; project details are entered from **Brouillon**.
-- Each transition is logged (who, when, from, to, comment) → progress history (volet 2).
-- **Feedback deadline**: after submission the porteur must enter the external feedback (accepted / revision / refused + reason)
-  before a deadline; once it has passed with no entry, the **gestionnaire** can enter it (start point & duration → Q16, Q17).
-  "Overdue" is computed from dates in queries (no cron).
-- Editing core project data allowed only before `Soumis`. Archiving (never deleting) by authorised roles (Q18).
-- Refusal / abandon / non-submission require a categorised cause (éligibilité, partenaires, délais, budget, qualité scientifique,
-  critères d'évaluation, autre); a refusal stores the reason **given by the external body** (e.g. Conseil européen).
+- **Confidential mode**: while `confidentiel = 1` and not yet officially assigned, only `titre`, `id_portee`, `id_nature` (and porteur/establishment link) are stored/required; full fields are completed once assigned.
+- **Archiving**: `archived_at` timestamp toggled **only by the porteur** on his own non-submitted items (restore sets `archived_at = NULL`). Never `DELETE` a project row.
