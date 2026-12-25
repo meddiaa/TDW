@@ -1,0 +1,98 @@
+# =====================================================================
+#  .gitignore — keep the repo limited to what the final submission needs
+# =====================================================================
+
+# ---------- OS junk ----------
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+._*
+*.lnk
+
+# ---------- Editors / IDEs ----------
+.vscode/
+.idea/
+*.code-workspace
+.history/
+*.sublime-project
+*.sublime-workspace
+.netbeans/
+nbproject/
+*.swp
+*.swo
+*~
+
+# ---------- AI agents: local state / caches only ----------
+# (AGENTS.md, CLAUDE.md, GEMINI.md and .agents/ stay tracked)
+.claude/settings.local.json
+.claude/todos/
+.gemini/
+.antigravity/
+.cursor/
+.windsurf/
+.continue/
+.codeium/
+.aider*
+.codex/
+.roo/
+.cline/
+.kilocode/
+*.local.md
+*.local.json
+
+# ---------- PHP / tooling (not used in the project, ignored defensively) ----------
+/vendor/
+composer.phar
+composer.lock
+.phpunit.result.cache
+.php-cs-fixer.cache
+.phpstan/
+node_modules/
+package-lock.json
+
+# ---------- Environment / secrets ----------
+# Note: app/config is TRACKED on purpose (TDW / root / empty password is required by the subject).
+.env
+.env.*
+!.env.example
+
+# ---------- Runtime files ----------
+*.log
+/logs/
+/tmp/
+/cache/
+/sessions/
+
+# Uploaded files produced while testing — but KEEP demo files used by the seed data
+/uploads/**
+!/uploads/**/
+!/uploads/**/.gitkeep
+!/uploads/demo/**
+
+# ---------- Database ----------
+# Keep database/*.sql (schema, seed, final TDW.sql export); ignore ad-hoc dumps & backups
+/database/backups/
+/database/*.bak
+*.sql.gz
+*.sql.zip
+
+# ---------- Archives, backups, temp ----------
+*.zip
+*.rar
+*.7z
+*.tar
+*.tar.gz
+*.bak
+*.tmp
+*.temp
+*.orig
+*.rej
+~$*
+/scratch/
+
+# ---------- Course material (not part of the submission) ----------
+/docs/sujet/
+/*.pdf
+/docs/**/*.pdf
