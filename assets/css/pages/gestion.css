@@ -1,0 +1,52 @@
+.gestion-form, .gestion-filtres { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.15rem 1.5rem; padding: clamp(1rem,2vw,2rem); align-items: start; }
+.gestion-form { max-width: 64rem; }
+.gestion h2 { font-size: 1.2rem; color: var(--ink-secondary); }
+.gestion-form h2, .gestion-large, .gestion-form > .gestion-actions, .gestion-exemple { grid-column: 1/-1; margin: 0; }
+.gestion-form h2:not(:first-of-type), .gestion-form > .gestion-actions { border-top: 1px solid var(--border-rule); padding-top: 1.25rem; margin-top: .5rem; }
+.gestion-champ { display: grid; font-size: .92rem; font-weight: 600; gap: .35rem; min-width: 0; }
+.gestion-champ input, .gestion-champ select, .gestion-champ textarea { min-height: 2.75rem; min-width: 0; }
+.gestion-champ select { appearance: auto; }
+.gestion-champ video, .gestion-apercu { max-width: 100%; max-height: 9rem; object-fit: contain; }
+.gestion-large, .gestion small { font-size: .9rem; color: var(--ink-muted); }
+.gestion small { display: block; overflow-wrap: anywhere; }
+.gestion-filtres { grid-template-columns: repeat(4,minmax(0,1fr)); align-items: end; gap: .8rem; padding: 1.1rem; border-block: 1px solid var(--border-rule); background: white; }
+.gestion-filtres label:first-of-type { grid-column: span 2; }
+.gestion-actions, .gestion-barre, .gestion-exemple { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.gestion-barre { justify-content: space-between; margin: 1rem 0; }
+.gestion td .btn { font-size: .85rem; padding: .38rem .6rem; }
+.gestion-exemple { background: var(--ink-primary); color: white; justify-content: space-between; padding: .75rem 1rem; }
+.gestion-exemple span { background: var(--civic-emerald); padding: .45rem .8rem; border-radius: 4px; }
+.gestion .espace-tabs { gap: .2rem 1.1rem; }
+.gestion .tdw-table { min-width: 40rem; }
+#comptes td:first-child { max-width: 19rem; }
+.gestion .espace-tabs + select { display: none; }
+@media (max-width: 800px) {
+    .gestion .espace-tabs:has(+ select) { display: none; }
+    .gestion .espace-tabs + select { display: block; margin: 0 0 1.1rem; }
+    .gestion-form { grid-template-columns: minmax(0,1fr); }
+    .gestion-filtres { grid-template-columns: repeat(2,minmax(0,1fr)); padding: .7rem; }
+    .gestion-filtres .btn { padding-inline: .3rem; }
+    .gestion .espace-tabs { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
+    .gestion .espace-tabs a { padding: .7rem .25rem; }
+}
+
+@media (max-width: 767px) {
+    #comptes { display: block; min-width: 0; }
+    #comptes thead { display: none; }
+    #comptes tbody { display: block; }
+    #comptes tbody tr { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .6rem; padding: .9rem; border-bottom: 1px dotted var(--ink-muted); }
+    #comptes tbody td { border: none; padding: 0; background: transparent; min-width: 0; max-width: none; }
+    #comptes tbody td:first-child, #comptes tbody td:last-child { grid-column: 1/-1; }
+    #comptes .gestion-actions { gap: .3rem; }
+    #comptes .btn { padding: .45rem; }
+}
+
+@media (max-width: 767px) {
+    #gestion-liste { display: block; min-width: 0; }
+    #gestion-liste tbody, #gestion-liste tbody tr, #gestion-liste thead:has(.tdw-filter-row), #gestion-liste .tdw-filter-row, #gestion-liste .tdw-filter-row th:first-child { display: block; }
+    #gestion-liste thead tr:first-child, #gestion-liste thead:not(:has(.tdw-filter-row)), #gestion-liste .tdw-filter-row th:not(:first-child) { display: none; }
+    #gestion-liste tbody tr { padding: .9rem; border-bottom: 1px dotted var(--ink-muted); }
+    #gestion-liste tbody td { display: block; border: 0; padding: .2rem 0; background: transparent; overflow-wrap: anywhere; }
+    #gestion-liste td:not(:first-child,:last-child)::before { content: attr(data-label) ' · '; color: var(--ink-muted); }
+    #gestion-liste td:last-child { margin-top: .45rem; }
+}

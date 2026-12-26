@@ -1,0 +1,48 @@
+<?php
+if (!defined('TDW_APP')) { http_response_code(403); exit('Accès direct interdit.'); }
+
+class CarteController extends Controller
+{
+    public function index(): void
+    {
+        $this->requireRole(['ministere', 'admin']);
+        $model = new PartenaireModel();
+        $pays = array_column($model->paysCarte(), null, 'iso');
+        $continents = array_column($pays, 'zone', 'continent');
+        asort($continents);
+        $iso = $_GET['pays'] ?? '';
+        $zone = $_GET['continent'] ?? '';
+        $id = filter_var($_GET['partenaire'] ?? 0, FILTER_VALIDATE_INT);
+        if (!is_string($iso) || ($iso !== '' && !isset($pays[$iso]))
+            || !is_string($zone) || ($zone !== '' && !isset($continents[$zone]))
+            || ($iso !== '' && $zone !== '' && $pays[$iso]['continent'] !== $zone)
+            || $id === false || $id < 0) {
+            $this->selectionInvalide();
+        }
+        $partenaires = [];
+        $projets = [];
+        if ($iso !== '') {
+            $zone = $pays[$iso]['continent'];
+            foreach ($model->collaborations($iso) as $row) {
+                $cle = (int) $row['id_partenaire'];
+                $partenaires[$cle] = $row;
+                if ($row['id_projet'] && (!$id || $id === $cle)) {
+                    $projets[$row['id_projet']] = $row;
+                }
+            }
+        }
+        if ($id && !isset($partenaires[$id])) {
+            $this->selectionInvalide();
+        }
+        $context = $this->buildPublicContext();
+        $context['rubrique'] = 'carte';
+        $context['paysCarte'] = $pays;
+        (new CarteView())->render($context, $continents, $zone, $iso, $partenaires, $projets, $id);
+    }
+
+    private function selectionInvalide(): never
+    {
+        Session::flash('error', 'Sélection indisponible. Choisissez un pays dans la liste.');
+        $this->redirect(View::url('carte'));
+    }
+}

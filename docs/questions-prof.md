@@ -7,6 +7,13 @@
 
 | # | Topic | Working assumption until answered |
 |---|---|---|
+| Q-ALERTE | Combien de jours avant la fin du délai faut-il prévenir le porteur ? | Affichage dès sept jours avant l’échéance. La date limite reste comprise dans le délai. |
+| Q-RÔLES | Une conversion directe entre un profil chercheur et un compte institutionnel est-elle prévue ? | Les comptes institutionnels peuvent changer de rôle entre eux. Les chercheurs gardent leur rattachement et leur validation. |
+| Q-BILAN | Le bilan annuel doit-il suivre les dossiers déclarés cette année ou les événements de l’année (dépôts, décisions) ? | Année de la date initiale du dossier, identique pour tous les indicateurs du bilan. |
+| Q-TAUX | Faut-il inclure les dépôts en attente dans le taux d’acceptation et les déclarations directes dans la transformation ? | Acceptés sur décisions définitives. Intentions déposées sur intentions initiales, hors déclarations directes. |
+| Q-PÉRIODE | La consultation doit-elle accepter un intervalle de dates libre en plus de l’année ? | Le filtre actuel porte sur l’année de soumission ou, à défaut, d’intention. |
+| Q-ACTIF | Un partenaire actif doit-il avoir au moins un projet en cours ? | Le compteur actuel recense les partenaires non archivés. |
+| Q-HIST | Pour une soumission passée sans date d’intention connue, faut-il distinguer les deux dates ? | Le formulaire reprend la date de soumission comme date initiale du dossier. |
 | Q-ECM | Exact meaning of **mobilité ECM** (Erasmus+ ICM / International Credit Mobility?): is it a `nature` row with `budget_requis = 0` or a specific `programme_financement`? | Both `nature` and `programme_financement` carry a `budget_requis` boolean (default `1`, set to `0` for Mobilité / ECM) so budget becomes optional automatically. |
 | Q16 / Q17 | **Feedback & refusal-reason deadline**: exact starting point (submission date vs expected decision date), duration in days, and whether refusal reason shares the same deadline. | Admin-configurable parameter `delai_retour_jours` (default `30` days after `date_decision_attendue`, falling back to `date_soumission`); same deadline for feedback and refusal motif. |
 | Q21 | **Confirmation e-mail delivery on WampServer**: PHP `mail()` vs local demo outbox table viewable in the UI for easy testing/demo. | Attempt `mail()` when configured AND always log the message + confirmation link in a `courriel_simulation` table accessible from a local demo outbox banner/page so 24 h confirmation can be demonstrated live without internet/SMTP. |

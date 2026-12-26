@@ -64,6 +64,7 @@ package-lock.json
 /tmp/
 /cache/
 /sessions/
+/.sessions/
 
 # Uploaded files produced while testing — but KEEP demo files used by the seed data
 /uploads/**

@@ -1,0 +1,159 @@
+/* ==========================================================================
+   Objectif 2, 5, 6 (Cours CSS & jQuery) :
+   - Tableaux à bordures en pointillés (dotted)
+   - Sélecteur 1ère ligne et sélecteur 1ère colonne en gris clair
+   - Lignes du corps de couleurs alternées
+   - Prise en charge propre des cellules fusionnées (rowspan/colspan) et du tri/filtrage jQuery
+   ========================================================================== */
+
+.tdw-table-wrapper {
+    overflow-x: auto;
+    border: 1px solid var(--border-rule);
+    border-radius: 6px;
+    background-color: var(--surface-card);
+}
+
+table.tdw-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+    border: 1px dotted #64748B;
+    margin: 0;
+}
+
+table.tdw-table th,
+table.tdw-table td {
+    border: 1px dotted #7B8FA3;
+    padding: 0.68rem 0.85rem;
+    vertical-align: middle;
+    text-align: left;
+}
+
+/* Sélecteur explicite pour la première ligne du tableau : fond gris clair (Objectif 2) */
+table.tdw-table thead tr:first-child th,
+table.tdw-table tr:first-child th {
+    background-color: #DCE3EC;
+    color: var(--ink-primary);
+    font-weight: 700;
+    border-bottom: 2px dotted #52667A;
+}
+
+/* Sélecteur explicite pour la première colonne du tableau : fond gris clair (Objectif 2) */
+table.tdw-table tbody tr td:first-child,
+table.tdw-table tbody tr th:first-child {
+    background-color: #E6ECF2;
+    font-weight: 600;
+    color: var(--ink-primary);
+}
+
+/* Couleurs de fond alternées pour les lignes du corps du tableau (Objectif 2) */
+table.tdw-table tbody tr:nth-child(odd) {
+    background-color: #FFFFFF;
+}
+
+table.tdw-table tbody tr:nth-child(even) {
+    background-color: #F2F6FA;
+}
+
+table.tdw-table tbody tr:hover td {
+    background-color: #EBF4F0;
+}
+
+/* Cellules fusionnées (rowspan / colspan — Objectif 1.5) */
+table.tdw-table td.tdw-merged-cell {
+    background-color: #EEF3F8;
+    font-weight: 600;
+}
+
+/* En-têtes triables et barre de recherche par colonne (Objectif 6 jQuery) */
+th.tdw-sortable {
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+}
+
+th.tdw-sortable:hover {
+    background-color: #CFD9E6 !important;
+}
+
+.tdw-sort-indicator {
+    display: inline-block;
+    margin-left: 0.35rem;
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+}
+
+tr.tdw-filter-row th {
+    background-color: #F4F7FA !important;
+    padding: 0.4rem 0.55rem;
+}
+
+.tdw-col-search {
+    width: 100%;
+    padding: 0.3rem 0.5rem;
+    font-size: 0.83rem;
+    border: 1px solid #B8C7D6;
+    border-radius: 4px;
+    background-color: #FFFFFF;
+}
+
+/* Formulaires structurés (Objectif 1.4 & Objectif 2) */
+.tdw-form-fieldset {
+    border: 1px solid var(--border-rule);
+    border-radius: 6px;
+    padding: 1.15rem 1.25rem;
+    margin-bottom: 1.15rem;
+    background-color: #FCFDFE;
+}
+
+.tdw-form-legend {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    padding: 0 0.4rem;
+    width: auto;
+    float: none;
+    margin-bottom: 0.5rem;
+}
+
+.tdw-label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--ink-primary);
+    margin-bottom: 0.3rem;
+}
+
+.tdw-required {
+    color: var(--crimson-alert);
+    margin-left: 2px;
+}
+
+.tdw-hint {
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    margin-top: 0.25rem;
+}
+
+.tdw-sort { color: inherit; font: inherit; background: none; border: none; padding: 0; text-align: left; }
+.tdw-sort .tdw-sort-indicator { display: inline-block; width: .45rem; height: .45rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); vertical-align: .2em; }
+[aria-sort="ascending"] .tdw-sort-indicator { transform: rotate(225deg); }
+#dossiers { min-width: 740px; }
+@media (min-width: 768px) { #dossiers td:first-child { width: 38%; } }
+#dossiers td:last-child:not([colspan]) { white-space: nowrap; position: sticky; right: 0; background: white; }
+#dossiers .tdw-project-link { font-weight: 650; }
+#dossiers td small { font-weight: 400; }
+.tdw-table .tdw-col-search { min-width: 6rem; }
+.tdw-table .btn-sm { padding: .4rem .75rem; }
+@media(max-width: 767px) {
+    #dossiers { min-width: 0; display: block; }
+    #dossiers tbody, #dossiers td { display: block; }
+    #dossiers thead, #dossiers .tdw-filter-row, #dossiers .tdw-filter-row th:first-child { display: block; }
+    #dossiers thead tr:first-child, #dossiers .tdw-filter-row th:not(:first-child) { display: none; }
+    #dossiers thead:not(:has(.tdw-filter-row)) { display: none; }
+    #dossiers tbody tr { display: grid; grid-template-columns: 1fr auto; padding: .8rem; align-items: center; gap: .45rem; border-bottom: 1px dotted var(--ink-muted); }
+    #dossiers tbody tr td { background: transparent; border: none; width: auto; padding: 0; grid-column: 1/-1; }
+    #dossiers tbody tr td:nth-last-child(2) { grid-column: 1; }
+    #dossiers tbody tr td:last-child:not([colspan]) { grid-column: 2; position: static; }
+    #dossiers tbody tr td[colspan] { grid-column: 1/-1; white-space: normal; }
+}

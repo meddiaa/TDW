@@ -1,0 +1,6 @@
+CANEVAS TECHNIQUE DE PROJET — PLATEFORME NATIONALE MESRS
+Référence : PRJ-2027-ESI-01
+Titre : IA fédérée explicable pour le diagnostic précoce en imagerie médicale
+Établissement pilote : École Nationale Supérieure d'Informatique (ESI - Alger)
+Programme : Horizon Europe — Cluster Santé & Numérique
+Partenaires : KTH Royal Institute of Technology (Suède), Sorbonne Université (France)

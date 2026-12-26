@@ -1,0 +1,186 @@
+/* ==========================================================================
+   Système de jetons visuels & typographie de base — Plateforme Nationale MESRS
+   Palette institutionnelle : Bleu ardoise méditerranéen, Émeraude civique, Ocre Atlas
+   ========================================================================== */
+
+:root {
+    --ink-primary: #0F2336;
+    --ink-secondary: #334E68;
+    --ink-muted: #496177;
+    --civic-emerald: #0B6E4F;
+    --civic-emerald-dark: #08543C;
+    --civic-emerald-soft: #E6F4EF;
+    --atlas-ochre: #B8860B;
+    --atlas-ochre-soft: #FCF6E8;
+    --paper-base: #F7F9FB;
+    --surface-card: #FFFFFF;
+    --border-rule: #D5DFE8;
+    --crimson-alert: #9B2226;
+    --crimson-soft: #FDECEC;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background-color: var(--paper-base);
+    color: var(--ink-primary);
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1 0 auto;
+}
+
+/* Objectif 2 (Cours CSS) : Titre principal grand, en gras, en italique avec police dédiée */
+.tdw-site-title {
+    font-family: 'Palatino Linotype', Georgia, serif;
+    font-size: clamp(1.85rem, 3vw, 2.65rem);
+    font-weight: 700;
+    font-style: italic;
+    color: var(--ink-primary);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    margin-bottom: 0.45rem;
+}
+
+.tdw-prose {
+    max-width: 74ch;
+    color: var(--ink-secondary);
+}
+
+.tdw-tabular {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Panneaux sobres à bordures architecturales nettes */
+.tdw-panel {
+    background-color: var(--surface-card);
+    border: 1px solid var(--border-rule);
+    border-radius: 6px;
+}
+
+.tdw-section-heading {
+    font-family: Georgia, 'Palatino Linotype', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    border-bottom: 2px solid var(--ink-primary);
+    padding-bottom: 0.45rem;
+    margin-bottom: 1.25rem;
+}
+
+/* Boutons d'action cohérents */
+.tdw-btn-primary {
+    background-color: var(--civic-emerald);
+    border: 1px solid var(--civic-emerald);
+    color: #FFFFFF;
+    font-weight: 600;
+    padding: 0.5rem 1.1rem;
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+.tdw-btn-primary:hover,
+.tdw-btn-primary:focus {
+    background-color: var(--civic-emerald-dark);
+    border-color: var(--civic-emerald-dark);
+    color: #FFFFFF;
+}
+
+.tdw-btn-outline {
+    background-color: transparent;
+    border: 1px solid var(--ink-primary);
+    color: var(--ink-primary);
+    font-weight: 600;
+    padding: 0.5rem 1.1rem;
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+.tdw-btn-outline:hover,
+.tdw-btn-outline:focus {
+    background-color: var(--ink-primary);
+    color: #FFFFFF;
+}
+
+/* Badges de statut du cycle de vie */
+.tdw-badge {
+    display: inline-block;
+    padding: 0.22rem 0.6rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.tdw-badge-emerald { background-color: #E6F4EF; color: #08543C; border-color: #A9DBC9; }
+.tdw-badge-crimson { background-color: #FDECEC; color: #8A1C21; border-color: #F3B7B9; }
+.tdw-badge-amber   { background-color: #FEF7E6; color: #7C5800; border-color: #F0D596; }
+.tdw-badge-ochre   { background-color: #FCF6E8; color: #8A5A00; border-color: #E9CB8B; }
+.tdw-badge-blue    { background-color: #EBF4FC; color: #134E7A; border-color: #B6D7F2; }
+.tdw-badge-indigo  { background-color: #EEF1FA; color: #263973; border-color: #C2CBEB; }
+.tdw-badge-purple  { background-color: #F4EFFA; color: #4C2878; border-color: #D6C3ED; }
+.tdw-badge-slate   { background-color: #EDF2F7; color: #243B53; border-color: #CBD5E1; }
+.tdw-badge-muted   { background-color: #F1F5F9; color: #475569; border-color: #CBD5E1; }
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--civic-emerald);
+    outline-offset: 2px;
+}
+
+/* Pied de page institutionnel */
+.tdw-footer {
+    background-color: var(--ink-primary);
+    color: #D5DFE8;
+    border-top: 4px solid var(--civic-emerald);
+    margin-top: 3rem;
+}
+
+.tdw-footer a {
+    color: #FFFFFF;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.tdw-footer a:hover {
+    color: #A6E3CE;
+}
+
+.tdw-toast-stack {
+    position: fixed;
+    bottom: 1rem;
+    right: 1rem;
+    z-index: 1080;
+    width: fit-content;
+    max-width: min(22rem, calc(100% - 2rem));
+    pointer-events: none;
+}
+
+.tdw-toast {
+    pointer-events: auto;
+    margin-bottom: .65rem;
+    box-shadow: 0 8px 24px rgba(15, 35, 54, .16);
+}
+
+html { scroll-padding-top: 5rem; }
+::selection { background: #b6ead8; color: var(--ink-primary); }
+main { overflow-wrap: anywhere; }
+main h1:not(.tdw-site-title) { font: bold clamp(1.6rem, 3vw, 2.15rem)/1.2 Georgia, serif; margin-bottom: 1.25rem; }
+.tdw-toast { border: none; margin: .5rem 0 0 auto; font-size: .92rem; }
+.tdw-toast.alert-success { background: var(--civic-emerald-dark); color: white; }
+.tdw-toast.alert-success .btn-close { filter: invert(1); opacity: 1; }
+.btn:focus-visible, summary:focus-visible { outline: 3px solid var(--civic-emerald); outline-offset: 3px; }

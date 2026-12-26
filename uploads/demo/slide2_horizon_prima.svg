@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" width="1600" height="520">
+  <rect width="1600" height="520" fill="#112A3E"/>
+  <rect x="0" y="0" width="1600" height="10" fill="#B8860B"/>
+  <g transform="translate(1030,90)">
+    <rect x="0" y="0" width="460" height="340" rx="8" fill="#173852" stroke="#2C5678"/>
+    <text x="32" y="46" fill="#E6EEF5" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="600">Pipeline national des candidatures</text>
+    <rect x="32" y="76" width="396" height="34" rx="4" fill="#214969"/>
+    <rect x="32" y="76" width="370" height="34" rx="4" fill="#0B6E4F"/>
+    <text x="46" y="99" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="15">Intentions déclarées</text>
+    <rect x="32" y="128" width="396" height="34" rx="4" fill="#214969"/>
+    <rect x="32" y="128" width="290" height="34" rx="4" fill="#138462"/>
+    <text x="46" y="151" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="15">Brouillons &amp; préparation</text>
+    <rect x="32" y="180" width="396" height="34" rx="4" fill="#214969"/>
+    <rect x="32" y="180" width="225" height="34" rx="4" fill="#2B7BB9"/>
+    <text x="46" y="203" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="15">Dossiers soumis aux appels</text>
+    <rect x="32" y="232" width="396" height="34" rx="4" fill="#214969"/>
+    <rect x="32" y="232" width="150" height="34" rx="4" fill="#B8860B"/>
+    <text x="46" y="255" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="15">Projets retenus et financés</text>
+    <text x="32" y="306" fill="#A9C1D6" font-family="Segoe UI, Arial, sans-serif" font-size="14">Traçabilité complète de l'idée initiale à la décision externe</text>
+  </g>
+  <rect x="96" y="96" width="172" height="32" rx="4" fill="#B8860B"/>
+  <text x="182" y="118" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="middle">Appels à projets 2027</text>
+  <text x="96" y="198" fill="#FFFFFF" font-family="Georgia, serif" font-size="46" font-weight="700">Du dépôt d'intention à la soumission</text>
+  <text x="96" y="256" fill="#D5DFE8" font-family="Segoe UI, Arial, sans-serif" font-size="22">Accompagnement des chercheurs, protection des idées confidentielles</text>
+  <text x="96" y="290" fill="#D5DFE8" font-family="Segoe UI, Arial, sans-serif" font-size="22">et suivi structuré des retours des organismes d'évaluation.</text>
+  <rect x="96" y="346" width="440" height="64" rx="6" fill="#173852" stroke="#2C5678"/>
+  <text x="118" y="385" fill="#E6EEF5" font-family="Segoe UI, Arial, sans-serif" font-size="18">Appels ouverts : Horizon Europe · Erasmus+ CBHE · PNR</text>
+</svg>

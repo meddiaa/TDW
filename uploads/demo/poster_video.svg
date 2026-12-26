@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <rect width="800" height="450" fill="#0F2336"/>
+  <rect x="0" y="0" width="800" height="8" fill="#0B6E4F"/>
+  <circle cx="400" cy="200" r="46" fill="#0B6E4F"/>
+  <polygon points="388,178 388,222 424,200" fill="#FFFFFF"/>
+  <text x="400" y="294" fill="#FFFFFF" font-family="Georgia, serif" font-size="26" font-weight="700" text-anchor="middle">Présentation du portail national MESRS</text>
+  <text x="400" y="330" fill="#B5C7D9" font-family="Segoe UI, Arial, sans-serif" font-size="16" text-anchor="middle">Guide de soumission et de suivi des projets internationaux (0:06)</text>
+</svg>

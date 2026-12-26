@@ -1,0 +1,641 @@
+<?php
+if (!defined('TDW_APP')) {
+    http_response_code(403);
+    exit('Accès direct interdit.');
+}
+
+/**
+ * Modèle métier des projets universitaires, des membres d'équipes et des propositions initiales.
+ */
+class ProjetModel extends Model
+{
+    /**
+     * Récupère les membres des équipes de projets non confidentiels et non archivés,
+     * ordonnés pour permettre la fusion des cellules communes (projet, grade, rôle) dans TableView (Objectif 1.5).
+     */
+    public function listerMembresEquipesPublics(array $filtres = []): array
+    {
+        $conditions = [
+            'p.archived_at IS NULL',
+            'p.est_confidentiel = 0',
+            'mp.archived_at IS NULL',
+        ];
+        $params = [];
+
+        if (!empty($filtres['filtre_prog'])) {
+            $conditions[] = 'LOWER(pf.code) = LOWER(:prog)';
+            $params[':prog'] = (string) $filtres['filtre_prog'];
+        }
+        if (!empty($filtres['portee'])) {
+            $conditions[] = 'LOWER(po.code) = LOWER(:portee)';
+            $params[':portee'] = (string) $filtres['portee'];
+        }
+        if (!empty($filtres['nature'])) {
+            $conditions[] = 'LOWER(na.code) = LOWER(:nature)';
+            $params[':nature'] = (string) $filtres['nature'];
+        }
+
+        $whereSql = implode(' AND ', $conditions);
+
+        return $this->fetchAll(
+            "SELECT p.id_projet, p.code_interne, p.acronyme, p.titre,
+                    e.sigle AS etablissement_sigle,
+                    COALESCE(pf.nom, 'Programme à préciser') AS programme_nom,
+                    po.libelle AS portee_libelle,
+                    na.libelle AS nature_libelle,
+                    st.libelle AS statut_libelle, st.couleur_badge,
+                    mp.id_membre, mp.nom_complet, mp.grade, mp.role_projet, mp.etablissement_origine
+             FROM membre_projet mp
+             INNER JOIN projet p ON p.id_projet = mp.id_projet
+             INNER JOIN etablissement e ON e.id_etablissement = p.id_etablissement
+             INNER JOIN portee_projet po ON po.id_portee = p.id_portee
+             INNER JOIN nature_projet na ON na.id_nature = p.id_nature
+             INNER JOIN statut_projet st ON st.id_statut = p.id_statut
+             LEFT JOIN programme_financement pf ON pf.id_programme = p.id_programme
+             WHERE {$whereSql}
+             ORDER BY p.id_projet ASC, mp.grade ASC, mp.role_projet ASC, mp.ordre_affichage ASC",
+            $params
+        );
+    }
+
+    /**
+     * Liste synthétique des projets pour le tableau de suivi (filtré selon l'espace ou public).
+     */
+    public function listerProjetsSynthese(array $options = []): array
+    {
+        $conditions = [];
+        $params = [];
+
+        if (empty($options['include_archived'])) {
+            $conditions[] = 'p.archived_at IS NULL';
+        }
+
+        if (!empty($options['public_only'])) {
+            $conditions[] = 'p.est_confidentiel = 0';
+        }
+        if (!empty($options['id_porteur'])) {
+            $conditions[] = 'p.id_porteur = :id_porteur';
+            $params[':id_porteur'] = (int) $options['id_porteur'];
+        }
+        if (!empty($options['id_etablissement'])) {
+            $conditions[] = 'p.id_etablissement = :id_etab';
+            $params[':id_etab'] = (int) $options['id_etablissement'];
+        }
+
+        $whereSql = implode(' AND ', $conditions);
+
+        return $this->fetchAll(
+            "SELECT p.id_projet, p.code_interne, p.titre, p.acronyme,
+                    p.est_confidentiel, p.officiellement_assigne, p.budget_estime, p.devise,
+                    p.date_intention, p.date_soumission, p.date_decision_attendue, p.created_at, p.archived_at,
+                    po.libelle AS portee_libelle,
+                    na.libelle AS nature_libelle, na.budget_requis AS nature_budget_requis,
+                    e.sigle AS etablissement_sigle, e.nom AS etablissement_nom,
+                    CONCAT(u.prenom, ' ', u.nom) AS porteur_nom,
+                    COALESCE(pf.nom, 'Non rattaché') AS programme_nom,
+                    COALESCE(ap.intitule, '—') AS appel_intitule,
+                    CASE WHEN ap.date_cloture IS NOT NULL AND ap.date_cloture >= CURDATE() THEN 1 ELSE 0 END AS appel_ouvert,
+                    st.code AS statut_code, st.libelle AS statut_libelle, st.couleur_badge
+             FROM projet p
+             INNER JOIN portee_projet po ON po.id_portee = p.id_portee
+             INNER JOIN nature_projet na ON na.id_nature = p.id_nature
+             INNER JOIN etablissement e ON e.id_etablissement = p.id_etablissement
+             INNER JOIN utilisateur u ON u.id_utilisateur = p.id_porteur
+             INNER JOIN statut_projet st ON st.id_statut = p.id_statut
+             LEFT JOIN programme_financement pf ON pf.id_programme = p.id_programme
+             LEFT JOIN appel_projet ap ON ap.id_appel = p.id_appel
+             WHERE " . ($conditions ? implode(' AND ', $conditions) : '1 = 1') . "
+             ORDER BY appel_ouvert DESC, p.created_at DESC, p.id_projet DESC",
+            $params
+        );
+    }
+
+    /**
+     * Enregistre une nouvelle proposition ou intention depuis le formulaire porteur (Objectif 1.4 & Objectif 7).
+     * Gère : idée confidentielle, brouillon vs soumission directe, dédoublonnage partenaire, besoin, membre et document.
+     */
+    public function creerPropositionInitiale(array $data, array $porteur, ?array $fichierDocument = null): array
+    {
+        $estConfidentiel = !empty($data['est_confidentiel']);
+        $actionSoumission = ($data['action_depot'] ?? 'brouillon') === 'soumettre' && !$estConfidentiel;
+
+        if ($estConfidentiel) {
+            $statutCode = 'intention';
+            $modeDeclaration = 'intention';
+        } elseif ($actionSoumission) {
+            $statutCode = 'soumis';
+            $modeDeclaration = 'direct_soumission';
+        } else {
+            $statutCode = !empty($data['en_tant_qu_intention']) ? 'intention' : 'brouillon';
+            $modeDeclaration = ($statutCode === 'intention') ? 'intention' : 'direct_projet';
+        }
+
+        $idStatut = (int) $this->fetchScalar(
+            'SELECT id_statut FROM statut_projet WHERE code = :code LIMIT 1',
+            [':code' => $statutCode]
+        );
+
+        $idEtab = !empty($porteur['id_etablissement'])
+            ? (int) $porteur['id_etablissement']
+            : (int) ($data['id_etablissement'] ?? 1);
+
+        $sigleEtab = (string) ($this->fetchScalar(
+            'SELECT sigle FROM etablissement WHERE id_etablissement = :id',
+            [':id' => $idEtab]
+        ) ?: 'DZ');
+
+        $prochainNumero = ((int) $this->fetchScalar('SELECT COALESCE(MAX(id_projet), 0) + 1 FROM projet'));
+        $codeInterne = sprintf('PRJ-%s-%s-%02d', date('Y'), strtoupper($sigleEtab), $prochainNumero);
+
+        $this->db->beginTransaction();
+
+        try {
+            $this->executeStatement(
+                'INSERT INTO projet
+                    (code_interne, titre, acronyme, resume, id_portee, id_nature,
+                     id_programme, id_appel, id_etablissement, id_porteur, id_statut,
+                     est_confidentiel, officiellement_assigne, mode_declaration,
+                     budget_estime, devise, date_intention, date_soumission)
+                 VALUES
+                    (:code, :titre, :acronyme, :resume, :id_portee, :id_nature,
+                     :id_prog, :id_appel, :id_etab, :id_porteur, :id_statut,
+                     :confidentiel, :assigne, :mode_decl,
+                     :budget, :devise, :date_intention, :date_soum)',
+                [
+                    ':code' => $codeInterne,
+                    ':titre' => $data['titre'],
+                    ':acronyme' => $data['acronyme'] !== '' ? $data['acronyme'] : null,
+                    ':resume' => (!$estConfidentiel && $data['resume'] !== '') ? $data['resume'] : null,
+                    ':id_portee' => (int) $data['id_portee'],
+                    ':id_nature' => (int) $data['id_nature'],
+                    ':id_prog' => !empty($data['id_programme']) ? (int) $data['id_programme'] : null,
+                    ':id_appel' => !empty($data['id_appel']) ? (int) $data['id_appel'] : null,
+                    ':id_etab' => $idEtab,
+                    ':id_porteur' => (int) $porteur['id_utilisateur'],
+                    ':id_statut' => $idStatut,
+                    ':confidentiel' => $estConfidentiel ? 1 : 0,
+                    ':assigne' => $estConfidentiel ? 0 : 1,
+                    ':mode_decl' => $modeDeclaration,
+                    ':budget' => (!$estConfidentiel && $data['budget_estime'] !== '') ? (string) $data['budget_estime'] : null,
+                    ':devise' => $data['devise'] ?: 'DZD',
+                    ':date_intention' => $actionSoumission ? ($data['date_soumission'] ?: date('Y-m-d')) : date('Y-m-d'),
+                    ':date_soum' => $actionSoumission ? ($data['date_soumission'] ?: date('Y-m-d')) : null,
+                ]
+            );
+
+            $idProjet = $this->lastInsertId();
+
+            // Ajout automatique du porteur comme premier membre de l'équipe du projet
+            $nomCompletPorteur = trim(($porteur['grade'] ? $porteur['grade'] . ' ' : '') . $porteur['prenom'] . ' ' . $porteur['nom']);
+            $this->executeStatement(
+                'INSERT INTO membre_projet
+                    (id_projet, id_utilisateur, nom_complet, grade, role_projet, etablissement_origine, ordre_affichage)
+                 VALUES
+                    (:id_projet, :id_user, :nom_complet, :grade, :role_projet, :etab_orig, 1)',
+                [
+                    ':id_projet' => $idProjet,
+                    ':id_user' => (int) $porteur['id_utilisateur'],
+                    ':nom_complet' => $nomCompletPorteur,
+                    ':grade' => $porteur['grade'] ?: 'Enseignant-Chercheur',
+                    ':role_projet' => 'Porteur du projet',
+                    ':etab_orig' => $sigleEtab,
+                ]
+            );
+
+            // Association d'un partenaire international avec dédoublonnage strict (Volet 6 : n'ajouter que s'il n'existe pas)
+            if (!$estConfidentiel && !empty($data['partenaire_nom']) && !empty($data['partenaire_id_pays'])) {
+                $idPartenaire = $this->trouverOuCreerPartenaire(
+                    (string) $data['partenaire_nom'],
+                    (int) $data['partenaire_id_pays'],
+                    (string) ($data['partenaire_ville'] ?: 'Ville non précisée')
+                );
+                $this->executeStatement(
+                    'INSERT INTO projet_partenaire (id_projet, id_partenaire, role_partenaire)
+                     VALUES (:id_projet, :id_part, :role_part)',
+                    [
+                        ':id_projet' => $idProjet,
+                        ':id_part' => $idPartenaire,
+                        ':role_part' => 'Partenaire international pressenti',
+                    ]
+                );
+            }
+
+            // Enregistrement du besoin d'accompagnement éventuel
+            if (!empty($data['id_type_besoin']) && !empty($data['besoin_description'])) {
+                $this->executeStatement(
+                    'INSERT INTO besoin_accompagnement (id_projet, id_type_besoin, description, priorite)
+                     VALUES (:id_projet, :id_type, :descr, :prio)',
+                    [
+                        ':id_projet' => $idProjet,
+                        ':id_type' => (int) $data['id_type_besoin'],
+                        ':descr' => (string) $data['besoin_description'],
+                        ':prio' => $estConfidentiel ? 'haute' : 'normale',
+                    ]
+                );
+            }
+
+            // Pièce jointe éventuelle
+            if ($fichierDocument !== null) {
+                $this->executeStatement(
+                    'INSERT INTO document_projet
+                        (id_projet, nom_original, nom_stocke, chemin, type_document, mime_type, taille_octets, uploaded_by)
+                     VALUES
+                        (:id_projet, :orig, :stocke, :chemin, :type_doc, :mime, :taille, :auteur)',
+                    [
+                        ':id_projet' => $idProjet,
+                        ':orig' => $fichierDocument['nom_original'],
+                        ':stocke' => $fichierDocument['nom_stocke'],
+                        ':chemin' => $fichierDocument['chemin'],
+                        ':type_doc' => 'canevas',
+                        ':mime' => $fichierDocument['mime_type'],
+                        ':taille' => (int) $fichierDocument['taille_octets'],
+                        ':auteur' => (int) $porteur['id_utilisateur'],
+                    ]
+                );
+            }
+
+            // Journalisation dans historique_statut
+            $commentaireHist = $estConfidentiel
+                ? 'Déclaration d\'intention confidentielle (titre et classification uniquement en attente d\'assignation).'
+                : ($actionSoumission
+                    ? 'Soumission déclarée par le porteur.'
+                    : 'Création initiale du dossier par le porteur.');
+
+            $this->executeStatement(
+                'INSERT INTO historique_statut (id_projet, id_ancien_statut, id_nouveau_statut, id_auteur, commentaire)
+                 VALUES (:id_projet, NULL, :id_nouveau, :id_auteur, :comm)',
+                [
+                    ':id_projet' => $idProjet,
+                    ':id_nouveau' => $idStatut,
+                    ':id_auteur' => (int) $porteur['id_utilisateur'],
+                    ':comm' => $commentaireHist,
+                ]
+            );
+
+            $this->db->commit();
+
+            return [
+                'id_projet' => $idProjet,
+                'code_interne' => $codeInterne,
+                'statut_code' => $statutCode,
+            ];
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * N'ajoute le partenaire international que s'il n'existe pas encore (comparaison normalisée sous utf8mb4_bin).
+     */
+    public function trouverOuCreerPartenaire(string $nom, int $idPays, string $ville): int
+    {
+        $nomPropre = trim($nom);
+        $nomNormalise = FormatHelper::normaliserTexte($nomPropre);
+
+        $existant = $this->fetchOne(
+            'SELECT id_partenaire FROM partenaire
+             WHERE nom_normalise = :nom_norm AND id_pays = :id_pays
+             LIMIT 1',
+            [
+                ':nom_norm' => $nomNormalise,
+                ':id_pays' => $idPays,
+            ]
+        );
+
+        if ($existant !== null) {
+            return (int) $existant['id_partenaire'];
+        }
+
+        $this->executeStatement(
+            'INSERT INTO partenaire (nom, nom_normalise, id_pays, ville, type_partenaire)
+             VALUES (:nom, :nom_norm, :id_pays, :ville, :type_part)',
+            [
+                ':nom' => $nomPropre,
+                ':nom_norm' => $nomNormalise,
+                ':id_pays' => $idPays,
+                ':ville' => trim($ville) !== '' ? trim($ville) : 'Non précisée',
+                ':type_part' => 'Université',
+            ]
+        );
+
+        return $this->lastInsertId();
+    }
+
+    public static function echeance(array $projet, int $jours): ?DateTimeImmutable
+    {
+        if ($projet['archived_at'] || !in_array($projet['statut_code'], ['soumis', 'evaluation', 'revision_demandee'], true)) {
+            return null;
+        }
+        $base = $projet['date_decision_attendue'] ?: $projet['date_soumission'];
+        return (new DateTimeImmutable($base ?: 'today'))->modify("+$jours days");
+    }
+
+    public function trouverPourEspace(int $idProjet, array $user): ?array
+    {
+        $conditions = ['p.id_projet = :id_projet'];
+        $params = [':id_projet' => $idProjet];
+        $role = (string) ($user['role_code'] ?? '');
+
+        if ($role === 'porteur') {
+            $conditions[] = 'p.id_porteur = :id_porteur';
+            $params[':id_porteur'] = (int) $user['id_utilisateur'];
+        } elseif ($role === 'gestionnaire') {
+            $conditions[] = 'p.id_etablissement = :id_etablissement';
+            $params[':id_etablissement'] = (int) $user['id_etablissement'];
+        } elseif (!in_array($role, ['admin', 'ministere'], true)) {
+            return null;
+        }
+
+        return $this->fetchOne(
+            'SELECT p.*, po.libelle AS portee_libelle, na.libelle AS nature_libelle,
+                    e.sigle AS etablissement_sigle, e.nom AS etablissement_nom,
+                    CONCAT(u.prenom, \' \', u.nom) AS porteur_nom,
+                    st.code AS statut_code, st.libelle AS statut_libelle,
+                    st.ordre_pipeline, st.verrouille_edition, st.couleur_badge,
+                    COALESCE(pf.nom, \'Non rattaché\') AS programme_nom,
+                    COALESCE(ap.intitule, \'Non rattaché\') AS appel_intitule
+             FROM projet p
+             INNER JOIN portee_projet po ON po.id_portee = p.id_portee
+             INNER JOIN nature_projet na ON na.id_nature = p.id_nature
+             INNER JOIN etablissement e ON e.id_etablissement = p.id_etablissement
+             INNER JOIN utilisateur u ON u.id_utilisateur = p.id_porteur
+             INNER JOIN statut_projet st ON st.id_statut = p.id_statut
+             LEFT JOIN programme_financement pf ON pf.id_programme = p.id_programme
+             LEFT JOIN appel_projet ap ON ap.id_appel = p.id_appel
+             WHERE ' . implode(' AND ', $conditions) . '
+             LIMIT 1',
+            $params
+        );
+    }
+
+    public function nonLues(int $porteur): int
+    {
+        return (int) $this->fetchScalar('SELECT COUNT(*) FROM historique_statut h JOIN projet p ON p.id_projet=h.id_projet
+            WHERE p.id_porteur=:porteur AND p.archived_at IS NULL AND h.masque_porteur_le IS NULL AND h.lu_porteur_le IS NULL',
+            ['porteur' => $porteur]);
+    }
+
+    public function notifications(int $porteur): array
+    {
+        return $this->fetchAll("SELECT h.id_historique, p.id_projet, p.titre, s.libelle, h.created_at, h.lu_porteur_le
+            FROM historique_statut h JOIN projet p ON p.id_projet=h.id_projet
+            JOIN statut_projet s ON s.id_statut=h.id_nouveau_statut
+            WHERE p.id_porteur=:porteur AND p.archived_at IS NULL AND h.masque_porteur_le IS NULL
+            ORDER BY h.created_at DESC,h.id_historique DESC", ['porteur' => $porteur]);
+    }
+
+    public function marquerNotification(int $porteur, int $id, bool $masquer): void
+    {
+        $champ = $masquer ? 'masque_porteur_le' : 'lu_porteur_le';
+        $sql = "UPDATE historique_statut h JOIN projet p ON p.id_projet=h.id_projet
+            SET h.$champ=NOW() WHERE p.id_porteur=:porteur AND p.archived_at IS NULL AND h.masque_porteur_le IS NULL";
+        $params = ['porteur' => $porteur];
+        if ($id > 0) {
+            $sql .= ' AND h.id_historique=:id';
+            $params['id'] = $id;
+        } elseif ($masquer) {
+            $sql .= ' AND h.lu_porteur_le IS NOT NULL';
+        } else {
+            $sql .= ' AND h.lu_porteur_le IS NULL';
+        }
+        $this->executeStatement($sql, $params);
+    }
+
+    public function listerHistorique(int $idProjet): array
+    {
+        return $this->fetchAll(
+            'SELECT h.created_at, h.commentaire,
+                    ancien.libelle AS ancien_libelle, nouveau.libelle AS nouveau_libelle,
+                    CONCAT(u.prenom, \' \', u.nom) AS auteur_nom
+             FROM historique_statut h
+             LEFT JOIN statut_projet ancien ON ancien.id_statut = h.id_ancien_statut
+             INNER JOIN statut_projet nouveau ON nouveau.id_statut = h.id_nouveau_statut
+             INNER JOIN utilisateur u ON u.id_utilisateur = h.id_auteur
+             WHERE h.id_projet = :id_projet
+             ORDER BY h.created_at ASC, h.id_historique ASC',
+            [':id_projet' => $idProjet]
+        );
+    }
+
+    public function listerMembresProjet(int $idProjet): array
+    {
+        return $this->fetchAll(
+            'SELECT id_membre, id_utilisateur, nom_complet, grade, role_projet, etablissement_origine
+             FROM membre_projet WHERE id_projet = :id_projet AND archived_at IS NULL ORDER BY ordre_affichage, id_membre',
+            [':id_projet' => $idProjet]
+        );
+    }
+
+    public function listerPartenairesProjet(int $idProjet): array
+    {
+        return $this->fetchAll(
+            'SELECT p.id_partenaire, p.nom, p.ville, p.type_partenaire,
+                    pp.role_partenaire, pa.nom AS pays_nom, c.nom AS continent_nom
+             FROM projet_partenaire pp
+             INNER JOIN partenaire p ON p.id_partenaire = pp.id_partenaire
+             INNER JOIN pays pa ON pa.id_pays = p.id_pays
+             INNER JOIN continent c ON c.id_continent = pa.id_continent
+             WHERE pp.id_projet = :projet AND pp.archived_at IS NULL AND p.archived_at IS NULL
+             ORDER BY p.nom ASC',
+            [':projet' => $idProjet]
+        );
+    }
+
+    public function ajouterPartenaireAuProjet(int $idProjet, int $idPorteur, string $nom, int $idPays, string $ville, string $role): bool
+    {
+        $projet = $this->fetchOne(
+            'SELECT p.id_projet, st.ordre_pipeline, st.code FROM projet p
+             INNER JOIN statut_projet st ON st.id_statut = p.id_statut
+             WHERE p.id_projet = :projet AND p.id_porteur = :porteur
+               AND p.archived_at IS NULL AND (p.est_confidentiel = 0 OR p.officiellement_assigne = 1) LIMIT 1',
+            [':projet' => $idProjet, ':porteur' => $idPorteur]
+        );
+        if ($projet === null || ((int) $projet['ordre_pipeline'] >= 4 && $projet['code'] !== 'revision_demandee')) {
+            return false;
+        }
+        $idPartenaire = $this->trouverOuCreerPartenaire($nom, $idPays, $ville);
+        $this->executeStatement(
+            'INSERT INTO projet_partenaire (id_projet, id_partenaire, role_partenaire)
+             VALUES (:projet, :partenaire, :role)
+             ON DUPLICATE KEY UPDATE role_partenaire = :role_maj, archived_at = NULL',
+            [':projet' => $idProjet, ':partenaire' => $idPartenaire, ':role' => $role ?: 'Partenaire scientifique',
+                ':role_maj' => $role ?: 'Partenaire scientifique']
+        );
+        return true;
+    }
+
+    public function listerRetoursExternes(int $idProjet): array
+    {
+        return $this->fetchAll(
+            'SELECT r.*, CONCAT(u.prenom, \' \', u.nom) AS auteur_nom
+             FROM retour_externe r INNER JOIN utilisateur u ON u.id_utilisateur = r.saisi_par
+             WHERE r.id_projet = :id_projet ORDER BY r.date_retour DESC, r.id_retour DESC',
+            [':id_projet' => $idProjet]
+        );
+    }
+
+    public function assigner(int $id, int $auteur, ?int $etablissement): bool
+    {
+        $sql = 'UPDATE projet SET officiellement_assigne = 1, assigne_par = :auteur, assigne_le = NOW()
+                WHERE id_projet = :id AND est_confidentiel = 1 AND officiellement_assigne = 0
+                  AND archived_at IS NULL AND date_soumission IS NULL';
+        $params = [':id' => $id, ':auteur' => $auteur];
+        if ($etablissement !== null) {
+            $sql .= ' AND id_etablissement = :etab';
+            $params[':etab'] = $etablissement;
+        }
+        return $this->executeStatement($sql, $params) === 1;
+    }
+
+    public function changerStatut(int $idProjet, int $idAuteur, string $nouveauCode, string $commentaire): bool
+    {
+        $transitions = [
+            'intention' => ['brouillon', 'abandonne'],
+            'brouillon' => ['preparation', 'abandonne'],
+            'preparation' => ['soumis', 'abandonne'],
+            'revision_demandee' => ['preparation'],
+        ];
+        $this->db->beginTransaction();
+        try {
+            $projet = $this->fetchOne(
+                'SELECT p.id_statut, st.code AS ancien_code
+                 FROM projet p INNER JOIN statut_projet st ON st.id_statut = p.id_statut
+                 WHERE p.id_projet = :id AND p.id_porteur = :auteur AND p.archived_at IS NULL
+                   AND (p.est_confidentiel = 0 OR p.officiellement_assigne = 1) FOR UPDATE',
+                [':id' => $idProjet, ':auteur' => $idAuteur]
+            );
+            if ($projet === null || !in_array($nouveauCode, $transitions[$projet['ancien_code']] ?? [], true)) {
+                $this->db->rollBack();
+                return false;
+            }
+            $idNouveau = (int) $this->fetchScalar(
+                'SELECT id_statut FROM statut_projet WHERE code = :code LIMIT 1',
+                [':code' => $nouveauCode]
+            );
+            $soumis = $nouveauCode === 'soumis' ? date('Y-m-d') : null;
+            $this->executeStatement(
+                'UPDATE projet SET id_statut = :id_statut,
+                        date_soumission = COALESCE(:date_soumission, date_soumission)
+                 WHERE id_projet = :id_projet',
+                [':id_statut' => $idNouveau, ':date_soumission' => $soumis, ':id_projet' => $idProjet]
+            );
+            $this->executeStatement(
+                'INSERT INTO historique_statut
+                    (id_projet, id_ancien_statut, id_nouveau_statut, id_auteur, commentaire)
+                 VALUES (:projet, :ancien, :nouveau, :auteur, :commentaire)',
+                [':projet' => $idProjet, ':ancien' => (int) $projet['id_statut'],
+                 ':nouveau' => $idNouveau, ':auteur' => $idAuteur, ':commentaire' => $commentaire]
+            );
+            $this->db->commit();
+            return true;
+        } catch (Throwable $exception) {
+            $this->db->rollBack();
+            throw $exception;
+        }
+    }
+
+    public function mettreAJourDetails(int $idProjet, int $idPorteur, array $data): bool
+    {
+        $editable = $this->fetchOne(
+            'SELECT p.id_projet FROM projet p INNER JOIN statut_projet st ON st.id_statut = p.id_statut
+             WHERE p.id_projet = :projet AND p.id_porteur = :porteur
+               AND p.archived_at IS NULL AND (p.est_confidentiel = 0 OR p.officiellement_assigne = 1)
+               AND (st.ordre_pipeline < 4 OR st.code = :revision) LIMIT 1',
+            [':projet' => $idProjet, ':porteur' => $idPorteur, ':revision' => 'revision_demandee']
+        );
+        if ($editable === null) {
+            return false;
+        }
+        $this->executeStatement(
+            'UPDATE projet p INNER JOIN statut_projet st ON st.id_statut = p.id_statut
+             SET p.titre = :titre, p.acronyme = :acronyme, p.resume = :resume,
+                 p.id_portee = :portee, p.id_nature = :nature, p.id_programme = :programme,
+                 p.id_appel = :appel, p.budget_estime = :budget, p.devise = :devise,
+                 p.date_decision_attendue = :decision_attendue, p.date_debut = :debut,
+                 p.date_fin = :fin
+             WHERE p.id_projet = :projet AND p.id_porteur = :porteur
+               AND p.archived_at IS NULL AND (p.est_confidentiel = 0 OR p.officiellement_assigne = 1)
+               AND (st.ordre_pipeline < 4 OR st.code = :revision)',
+            [':titre' => $data['titre'], ':acronyme' => $data['acronyme'] !== '' ? $data['acronyme'] : null,
+             ':resume' => $data['resume'] !== '' ? $data['resume'] : null, ':portee' => (int) $data['id_portee'],
+             ':nature' => (int) $data['id_nature'], ':programme' => $data['id_programme'] !== '' ? (int) $data['id_programme'] : null,
+             ':appel' => $data['id_appel'] !== '' ? (int) $data['id_appel'] : null,
+             ':budget' => $data['budget_estime'] !== '' ? $data['budget_estime'] : null, ':devise' => $data['devise'],
+             ':decision_attendue' => $data['date_decision_attendue'] !== '' ? $data['date_decision_attendue'] : null,
+             ':debut' => $data['date_debut'] !== '' ? $data['date_debut'] : null,
+             ':fin' => $data['date_fin'] !== '' ? $data['date_fin'] : null,
+             ':projet' => $idProjet, ':porteur' => $idPorteur, ':revision' => 'revision_demandee']
+        );
+        return true;
+    }
+
+    public function archiver(int $idProjet, int $idPorteur, bool $restaurer = false): bool
+    {
+        $date = $restaurer ? 'NULL' : 'NOW()';
+        return $this->executeStatement(
+            "UPDATE projet p INNER JOIN statut_projet s ON s.id_statut = p.id_statut
+             SET p.archived_at = $date
+             WHERE p.id_projet = :projet AND p.id_porteur = :porteur
+               AND p.date_soumission IS NULL AND s.code IN ('intention', 'brouillon', 'preparation')",
+            [':projet' => $idProjet, ':porteur' => $idPorteur]
+        ) === 1;
+    }
+
+    public function enregistrerRetour(
+        int $idProjet,
+        int $idAuteur,
+        string $decision,
+        string $organisme,
+        string $dateRetour,
+        string $motif,
+        string $commentaires,
+        string $recommandations,
+        bool $relaisGestionnaire
+    ): bool {
+        if (!in_array($decision, ['acceptation', 'revision', 'refus'], true)) {
+            return false;
+        }
+        $codeStatut = ['acceptation' => 'accepte', 'revision' => 'revision_demandee', 'refus' => 'refuse'][$decision];
+        $this->db->beginTransaction();
+        try {
+            $projet = $this->fetchOne(
+                'SELECT p.id_statut FROM projet p INNER JOIN statut_projet s ON s.id_statut = p.id_statut
+                 WHERE p.id_projet = :projet AND p.archived_at IS NULL AND s.code IN (\'soumis\', \'evaluation\', \'revision_demandee\') FOR UPDATE',
+                [':projet' => $idProjet]
+            );
+            if ($projet === null) {
+                $this->db->rollBack();
+                return false;
+            }
+            $idNouveau = (int) $this->fetchScalar('SELECT id_statut FROM statut_projet WHERE code = :code', [':code' => $codeStatut]);
+            $this->executeStatement(
+                'INSERT INTO retour_externe
+                    (id_projet, decision, organisme_externe, date_retour, motif_refus,
+                     commentaires_evaluateurs, recommandations, saisi_par, saisi_par_relais_gestionnaire)
+                 VALUES (:projet, :decision, :organisme, :date_retour, :motif, :commentaires,
+                         :recommandations, :auteur, :relais)',
+                [':projet' => $idProjet, ':decision' => $decision, ':organisme' => $organisme,
+                 ':date_retour' => $dateRetour, ':motif' => $motif !== '' ? $motif : null,
+                 ':commentaires' => $commentaires !== '' ? $commentaires : null,
+                 ':recommandations' => $recommandations !== '' ? $recommandations : null,
+                 ':auteur' => $idAuteur, ':relais' => $relaisGestionnaire ? 1 : 0]
+            );
+            $this->executeStatement('UPDATE projet SET id_statut = :nouveau, date_decision = :date_decision WHERE id_projet = :projet', [
+                ':nouveau' => $idNouveau, ':date_decision' => $dateRetour, ':projet' => $idProjet,
+            ]);
+            $this->executeStatement(
+                'INSERT INTO historique_statut
+                    (id_projet, id_ancien_statut, id_nouveau_statut, id_auteur, commentaire)
+                 VALUES (:projet, :ancien, :nouveau, :auteur, :commentaire)',
+                [':projet' => $idProjet, ':ancien' => (int) $projet['id_statut'], ':nouveau' => $idNouveau,
+                 ':auteur' => $idAuteur, ':commentaire' => 'Retour externe enregistré : ' . $decision . '.']
+            );
+            $this->db->commit();
+            return true;
+        } catch (Throwable $exception) {
+            $this->db->rollBack();
+            throw $exception;
+        }
+    }
+}
