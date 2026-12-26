@@ -97,3 +97,10 @@ package-lock.json
 /docs/sujet/
 /*.pdf
 /docs/**/*.pdf
+
+# ---------- Local AI agent & internal planning docs (not pushed to GitHub) ----------
+/.agents/
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
+/docs/
