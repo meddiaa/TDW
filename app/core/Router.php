@@ -71,7 +71,6 @@ class Router
             'parametres' => $contenuModel->getParametresSite(),
             'pages' => $contenuModel->pagesPubliques(),
             'menu' => $contenuModel->getArbreMenuPublic(),
-            'nb_courriels_non_lus' => $contenuModel->compterCourrielsNonLus(),
         ]);
         $safeMsg = View::e($message);
         $homeUrl = View::e(View::url('accueil', 'index'));

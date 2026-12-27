@@ -38,8 +38,8 @@ class CompteView extends GestionView
         }
         $html .= '<h2>Connexion</h2>';
         if ($fixe) {
-            $html .= '<p class="gestion-large">Le compte de démonstration <strong>' . self::e($user['login'])
-                . '</strong> conserve son identifiant et son mot de passe pour la soutenance.</p>'
+            $html .= '<p class="gestion-large">Le compte protégé <strong>' . self::e($user['login'])
+                . '</strong> conserve son identifiant et son mot de passe.</p>'
                 . '<input type="hidden" name="login" value="' . self::e($user['login']) . '">';
         } else {
             $html .= self::champ('login', 'Identifiant', $user['login'] ?? '')

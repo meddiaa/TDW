@@ -50,13 +50,14 @@ class CompteController extends Controller
         if ($this->isPost()) {
             $this->requireCsrf();
             try {
-                $this->enregistrer($model, $user, $etabs, $profil);
+                $envoye = $this->enregistrer($model, $user, $etabs, $profil);
                 if ($profil) Auth::login($model->trouverParId($id));
                 $message = $id ? 'Compte mis à jour.' : 'Compte créé.';
                 if (!$id && ($_POST['role'] ?? '') === 'porteur') {
                     $message = 'Compte créé. Confirmation du courriel et validation de l’établissement requises.';
                 }
-                Session::flash('success', $message);
+                Session::flash($envoye ? 'success' : 'warning', $envoye ? $message
+                    : 'Compte créé, mais le courriel de confirmation n’a pas pu être envoyé.');
                 $this->redirect($profil ? View::url('compte') : $liste);
             } catch (InvalidArgumentException $e) {
                 Session::flash('error', $e->getMessage());
@@ -70,7 +71,7 @@ class CompteController extends Controller
         (new CompteView($this->filtres()))->formulaire($this->buildPublicContext(), $user, $etabs, $profil);
     }
 
-    private function enregistrer(CompteModel $model, array $user, array $etabs, bool $profil): void
+    private function enregistrer(CompteModel $model, array $user, array $etabs, bool $profil): bool
     {
         $id = (int) ($user['id_utilisateur'] ?? 0);
         $data = ['nom' => Saisie::texte('nom', 80), 'prenom' => Saisie::texte('prenom', 80),
@@ -80,7 +81,7 @@ class CompteController extends Controller
         $ancien = $user['login'] ?? '';
         $mdp = $_POST['nouveau'] ?? '';
         if (in_array($ancien, ['admin', 'user'], true) && ($data['login'] !== $ancien || $mdp !== '')) {
-            throw new InvalidArgumentException('Identifiants de démonstration protégés.');
+            throw new InvalidArgumentException('Ces identifiants sont protégés.');
         }
         if ($ancien !== $data['login'] && $model->loginExiste($data['login'])) {
             throw new InvalidArgumentException('Identifiant déjà utilisé.');
@@ -125,15 +126,15 @@ class CompteController extends Controller
                     throw new InvalidArgumentException('Domaine et établissement incompatibles.');
                 }
                 $creation = $model->creerCompteChercheur($data + ['mot_de_passe' => $mdp]);
-                (new ContenuModel())->envoyerCourriel($data['email'], 'Confirmation du compte',
+                return (new ContenuModel())->envoyerCourriel($data['email'], 'Confirmation du compte',
                     '<p>Confirmez votre adresse sous 24 heures.</p>', View::url('auth', 'confirm', ['token' => $creation['token']]));
-                return;
             }
         }
         if ($mdp !== '') $data['mot_de_passe'] = password_hash($mdp, PASSWORD_DEFAULT);
         $data['photo'] = Upload::media('photo') ?? (isset($_POST['retirer_photo']) ? null : ($user['photo'] ?? null));
         if ($id) $model->modifier($id, $data);
         else $model->creer($data, $role, Auth::id());
+        return true;
     }
 
     public function etat(): void

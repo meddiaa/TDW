@@ -81,7 +81,6 @@ abstract class Controller
             'notifications_non_lues' => Auth::hasRole('porteur') ? (new ProjetModel())->nonLues(Auth::id()) : 0,
             'pages' => $contenuModel->pagesPubliques(),
             'menu' => $contenuModel->getArbreMenuPublic(),
-            'nb_courriels_non_lus' => $contenuModel->compterCourrielsNonLus(),
         ];
     }
 }

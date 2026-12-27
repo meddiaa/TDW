@@ -90,13 +90,15 @@ class AuthController extends Controller
                     'mot_de_passe' => $password,
                 ]);
                 $link = View::url('auth', 'confirm', ['token' => $created['token']]);
-                (new ContenuModel())->envoyerCourriel(
+                $envoye = (new ContenuModel())->envoyerCourriel(
                     $values['email'],
                     'Confirmation de votre adresse institutionnelle',
                     '<p>Bonjour ' . View::e($values['prenom']) . ', confirmez votre adresse sous 24 heures.</p>',
                     $link
                 );
-                Session::flash('success', 'Inscription enregistrée. Consultez la boîte de courriels démo pour le lien de confirmation sous 24 heures.');
+                Session::flash($envoye ? 'success' : 'warning', $envoye
+                    ? 'Inscription enregistrée. Confirmez votre adresse institutionnelle sous 24 heures.'
+                    : 'Inscription enregistrée, mais envoi impossible. Contactez l’administration.');
                 $this->redirect(View::url('auth', 'login'));
             }
             Session::flash('error', $validator->firstError());
@@ -125,6 +127,12 @@ class AuthController extends Controller
 
     public function courriels(): void
     {
+        // Consultation hors ligne prévue pour WampServer, sans exposition des jetons au public.
+        $this->requireRole('admin');
+        if (!in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true) || Config::ENVOI_MAIL) {
+            http_response_code(404);
+            return;
+        }
         $context = $this->buildPublicContext();
         $courriels = (new ContenuModel())->listerCourrielsSimulation();
         (new AuthView($context))->renderOutbox($courriels);

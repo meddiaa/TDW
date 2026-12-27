@@ -10,6 +10,38 @@ if (!defined('TDW_APP')) {
  */
 class ContenuModel extends Model
 {
+    // Valeurs de repli pour les installations précédant les libellés configurables.
+    public const LIBELLES = [
+        'lib_marque' => 'MESRS',
+        'lib_contact' => 'Contact national',
+        'lib_standard' => 'Standard',
+        'lib_pays' => 'Algérie',
+        'lib_menu' => 'Menu',
+        'lib_espace' => 'Mon espace',
+        'lib_connexion' => 'Connexion',
+        'lib_inscription' => 'Inscription',
+        'lib_deconnexion' => 'Déconnexion',
+        'lib_projets' => 'projets suivis',
+        'lib_appels' => 'appels ouverts',
+        'lib_cloture' => 'Clôture',
+        'lib_lire' => 'Lire l’article',
+        'lib_sans_appel' => 'Aucun appel ouvert pour cette sélection.',
+        'lib_mobilite' => 'Voir les projets de mobilité',
+        'lib_tous_appels' => 'Tous les appels ouverts',
+        'lib_tous_projets' => 'Tous les projets',
+        'lib_actualiser' => 'Actualiser',
+        'lib_sans_actualite' => 'Aucune actualité publiée.',
+        'lib_retour' => 'Retour à l’accueil',
+        'lib_sans_page' => 'Cette page n’est pas publiée.',
+        'lib_sans_video' => 'Votre navigateur ne prend pas en charge la vidéo.',
+        'lib_col_projet' => 'Projet',
+        'lib_col_etablissement' => 'Établissement',
+        'lib_col_membre' => 'Membre',
+        'lib_col_grade' => 'Grade',
+        'lib_col_role' => 'Rôle',
+        'lib_col_statut' => 'Statut',
+    ];
+
     public function getParametresSite(): array
     {
         $rows = $this->fetchAll('SELECT cle, valeur FROM parametre_site');
@@ -17,7 +49,7 @@ class ContenuModel extends Model
         foreach ($rows as $row) {
             $params[$row['cle']] = $row['valeur'];
         }
-        return $params;
+        return $params + self::LIBELLES;
     }
 
     public function getParametre(string $cle, string $defaut = ''): string
@@ -117,7 +149,7 @@ class ContenuModel extends Model
         string $corpsHtml,
         ?string $lienAction = null,
         string $type = 'confirmation'
-    ): int {
+    ): bool {
         $this->executeStatement(
             'INSERT INTO courriel_simulation (destinataire, sujet, corps_html, lien_action, type_courriel, lu)
              VALUES (:dest, :sujet, :corps, :lien, :type, 0)',
@@ -130,7 +162,12 @@ class ContenuModel extends Model
             ]
         );
 
-        return $this->lastInsertId();
+        if (Config::ENVOI_MAIL) {
+            $message = strip_tags($corpsHtml) . "\r\n" . Config::URL_SITE . $lienAction;
+            $titre = '=?UTF-8?B?' . base64_encode($sujet) . '?=';
+            return mail($destinataire, $titre, $message, 'Content-Type: text/plain; charset=UTF-8');
+        }
+        return true;
     }
 
     public function listerCourrielsSimulation(int $limite = 20): array
@@ -142,18 +179,5 @@ class ContenuModel extends Model
              LIMIT :limite',
             [':limite' => $limite]
         );
-    }
-
-    public function marquerCourrielLu(int $idCourriel): void
-    {
-        $this->executeStatement(
-            'UPDATE courriel_simulation SET lu = 1 WHERE id_courriel = :id',
-            [':id' => $idCourriel]
-        );
-    }
-
-    public function compterCourrielsNonLus(): int
-    {
-        return (int) $this->fetchScalar('SELECT COUNT(*) FROM courriel_simulation WHERE lu = 0');
     }
 }

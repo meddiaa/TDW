@@ -20,6 +20,10 @@ class Config
     public const APP_DEFAULT_CONTROLLER = 'accueil';
     public const APP_DEFAULT_ACTION = 'index';
 
+    // Activer après configuration du transport PHP et de l’adresse publique.
+    public const ENVOI_MAIL = false;
+    public const URL_SITE = 'http://localhost/Projet_vf/';
+
     public const UPLOAD_MAX_BYTES = 5242880; // 5 Mo
     public const CONFIRMATION_DELAY_HOURS = 24;
 }

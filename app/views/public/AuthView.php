@@ -48,8 +48,8 @@ class AuthView extends View
     }
     public function renderOutbox(array $rows): void
     {
-        $html = '<h1 class="h2">Boîte de courriels simulés</h1>'
-            . '<p class="text-muted">Ouvrez le lien de votre courriel pour confirmer votre compte.</p>'
+        $html = '<h1 class="h2">Confirmations locales</h1>'
+            . '<p class="text-muted">Accès local réservé à l’administration.</p>'
             . '<div class="table-responsive"><table class="tdw-table"><thead>'
             . '<tr>'
             . '<th>Destinataire</th>'
@@ -63,11 +63,11 @@ class AuthView extends View
             . '<td>' . self::e(FormatHelper::dateTimeFr($row['created_at'])) . '</td></tr>'; }
         if (!$rows) { $html .= '<tr><td colspan="4">Aucun courriel disponible.</td></tr>'; }
         $html .= '</tbody></table></div>';
-        $this->shell('Courriels démo', $html);
+        $this->shell('Confirmations locales', $html);
     }
     public function renderAdhesions(array $rows): void
     {
-        $html = '<h1 class="h2">Adhésions chercheurs à traiter</h1><div class="table-responsive"><table class="tdw-table"><thead><tr><th>Chercheur</th><th>Établissement</th><th>Courriel</th><th>Action</th></tr></thead><tbody>';
+        $html = '<div class="table-responsive"><table class="tdw-table"><thead><tr><th>Chercheur</th><th>Établissement</th><th>Courriel</th><th>Action</th></tr></thead><tbody>';
         foreach ($rows as $row) { $html .= '<tr>'
             . '<td>' . self::e($row['prenom'] . ' ' . $row['nom']) . '</td>'
             . '<td>' . self::e($row['etablissement_sigle']) . '</td>'
@@ -77,9 +77,8 @@ class AuthView extends View
             . '<button class="btn btn-sm tdw-btn-primary" name="statut" value="approuvee">Approuver</button>'
             . '<button class="btn btn-sm btn-outline-danger" name="statut" value="refusee">Refuser</button></form></td></tr>'; }
         $html .= '</tbody></table></div>';
-        if (!$rows) { $html = '<h1>Adhésions</h1><p>Aucune demande en attente.</p>'; }
-        $this->context['rubrique'] = 'adhesions';
-        (new EspaceLayoutView($this->context))->render('Adhésions', '<section class="container tdw-section"><a class="btn tdw-btn-outline mb-3" href="' . self::e(Auth::dashboardUrl()) . '">Retour à mon espace</a>' . $html . '</section>');
+        if (!$rows) $html = '<p>Aucune demande en attente.</p>';
+        GestionView::page($this->context, 'adhesions', 'Adhésions des chercheurs', $html);
     }
 }
 
