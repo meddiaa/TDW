@@ -16,10 +16,10 @@ class ConsultationController extends Controller
         $context['etablissements'] = $referentiel->getEtablissementsActifs();
         $context['regions'] = $referentiel->getRegionsActives();
         $context['pays'] = $referentiel->getPaysActifs();
-        $context['partenaires'] = (new PartenaireModel())->lister([
-            'q' => $filters['partenaire_q'], 'continent' => $filters['partenaire_continent'], 'pays' => $filters['partenaire_pays'],
-        ]);
-        $context['partenaire_stats'] = (new PartenaireModel())->statistiques();
+        $context['programmes'] = $referentiel->getProgrammesActifs();
+        $reseau = (new PartenaireModel())->lister($filters);
+        $context['partenaire_stats'] = $reseau['stats'];
+        $context['partenaires'] = $reseau['lignes'];
         (new ConsultationView($context))->render();
     }
 
@@ -59,12 +59,13 @@ class ConsultationController extends Controller
         $this->requireCsrf();
         $idProjet = (int) ($_POST['id_projet'] ?? 0);
         $nom = Validator::cleanString($_POST['nom'] ?? '');
-        $idPays = (int) ($_POST['id_pays'] ?? 0);
+        $idPays = (int) filter_var($_POST['id_pays'] ?? '', FILTER_VALIDATE_INT);
         $ville = Validator::cleanString($_POST['ville'] ?? '');
         $role = Validator::cleanString($_POST['role_partenaire'] ?? 'Partenaire scientifique');
-        $validator = (new Validator())->required('nom', $nom, 'Nom du partenaire')->required('ville', $ville, 'Ville');
-        if ($idPays <= 0) { $validator->addError('pays', 'Sélectionnez un pays.'); }
-        if (!$validator->isValid() || !(new ProjetModel())->ajouterPartenaireAuProjet($idProjet, Auth::id() ?? 0, $nom, $idPays, $ville, $role)) {
+        $associe = Validator::cleanString($_POST['etablissement_associe'] ?? '');
+        $validator = (new Validator())->partenaire($nom, $ville, $associe)->maxLength('role_partenaire', $role, 80, 'Rôle');
+        if (!in_array($idPays, array_column((new ReferentielModel())->getPaysActifs(), 'id_pays'), true)) { $validator->addError('pays', 'Sélectionnez un pays.'); }
+        if (!$validator->isValid() || !(new ProjetModel())->ajouterPartenaireAuProjet($idProjet, Auth::id() ?? 0, $nom, $idPays, $ville, $role, $associe)) {
             Session::flash('error', $validator->firstError() ?: 'Le partenaire ne peut pas être ajouté à ce projet.');
         } else {
             Session::flash('success', 'Partenaire associé au dossier.');
@@ -74,7 +75,7 @@ class ConsultationController extends Controller
 
     private function filtersFromRequest(): array
     {
-        return [
+        $filtres = [
             'q' => Validator::cleanString($_GET['q'] ?? ''),
             'portee' => Validator::cleanString($_GET['portee'] ?? ''),
             'nature' => Validator::cleanString($_GET['nature'] ?? ''),
@@ -84,10 +85,34 @@ class ConsultationController extends Controller
             'etablissement' => Validator::cleanString($_GET['etablissement'] ?? ''),
             'outcome' => Validator::cleanString($_GET['outcome'] ?? ''),
             'inclure_clos' => !empty($_GET['inclure_clos']),
+            'partenaire_programme' => Validator::cleanString($_GET['partenaire_programme'] ?? ''),
+            'partenaire_etablissement' => Validator::cleanString($_GET['partenaire_etablissement'] ?? ''),
+            'partenaire_annee' => Validator::cleanString($_GET['partenaire_annee'] ?? ''),
             'partenaire_pays' => Validator::cleanString($_GET['partenaire_pays'] ?? ''),
             'partenaire_q' => Validator::cleanString($_GET['partenaire_q'] ?? ''),
             'partenaire_continent' => Validator::cleanString($_GET['partenaire_continent'] ?? ''),
         ];
+        $validator = new Validator();
+        foreach (['', 'partenaire_'] as $prefixe) {
+            $du = Validator::cleanString($_GET[$prefixe . 'du'] ?? '');
+            $au = Validator::cleanString($_GET[$prefixe . 'au'] ?? '');
+            $validator->dateIso('du', $du, 'Début')->dateIso('au', $au, 'Fin');
+            if ($du !== '' && $au !== '' && $du > $au) {
+                $validator->addError('periode', 'La fin de la période doit suivre sa date de début.');
+            }
+            $annee = $filtres[$prefixe . 'annee'];
+            if ($annee !== '' && !preg_match('/^[0-9]{4}$/D', $annee)) {
+                $validator->addError('annee', 'Indiquez une année sur quatre chiffres.');
+            }
+            $filtres[$prefixe . 'du'] = $du;
+            $filtres[$prefixe . 'au'] = $au;
+        }
+        if (!$validator->isValid()) {
+            if ($this->isAjax()) $this->jsonResponse(false, null, $validator->firstError(), 400);
+            Session::flash('error', $validator->firstError());
+            $this->redirect(View::url('consultation'));
+        }
+        return $filtres;
     }
 
     private function projets(array $f): array

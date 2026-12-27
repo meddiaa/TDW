@@ -97,7 +97,7 @@ class Auth
         if ($liste === 'assignation' && self::hasRole(['gestionnaire', 'admin'])) {
             return 'assignation';
         }
-        return in_array($liste, ['preparation', 'soumis'], true) ? $liste : '';
+        return in_array($liste, ['preparation', 'soumis', 'retard', 'clotures'], true) ? $liste : '';
     }
 
     public static function dashboardUrl(): string

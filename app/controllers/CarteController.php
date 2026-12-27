@@ -19,11 +19,16 @@ class CarteController extends Controller
             || $id === false || $id < 0) {
             $this->selectionInvalide();
         }
+        $filtres = null;
+        if ($id && is_array($_GET['reseau'] ?? null)) {
+            $filtres = array_filter($_GET['reseau'], 'is_string');
+            unset($filtres['c'], $filtres['a']);
+        }
         $partenaires = [];
         $projets = [];
         if ($iso !== '') {
             $zone = $pays[$iso]['continent'];
-            foreach ($model->collaborations($iso) as $row) {
+            foreach ($model->collaborations($iso, $filtres ?? []) as $row) {
                 $cle = (int) $row['id_partenaire'];
                 $partenaires[$cle] = $row;
                 if ($row['id_projet'] && (!$id || $id === $cle)) {
@@ -37,6 +42,10 @@ class CarteController extends Controller
         $context = $this->buildPublicContext();
         $context['rubrique'] = 'carte';
         $context['paysCarte'] = $pays;
+        if ($filtres !== null) {
+            $context['filtresReseau'] = $filtres;
+            $context['retourReseau'] = View::url('consultation', 'index', $filtres) . '#reseau';
+        }
         (new CarteView())->render($context, $continents, $zone, $iso, $partenaires, $projets, $id);
     }
 

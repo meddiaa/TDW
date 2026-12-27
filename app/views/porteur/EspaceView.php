@@ -12,7 +12,11 @@ class EspaceView extends View
         $liste = $this->context['liste'];
         $archives = $liste === 'archives';
         $titre = $archives ? 'Archives' : ($porteur ? 'Mes dossiers' : 'Suivi des projets');
-        $onglets = ['' => 'Tous', 'preparation' => 'En préparation', 'soumis' => 'Déjà soumis'];
+        if (Auth::hasRole('gestionnaire') && !empty(Auth::user()['etablissement_sigle'])) {
+            $titre .= ' · ' . Auth::user()['etablissement_sigle'];
+        }
+        $onglets = ['' => 'Tous', 'preparation' => 'En préparation', 'soumis' => 'Déjà soumis',
+            'retard' => 'Retours en retard', 'clotures' => 'Clos sans dépôt'];
         if (Auth::hasRole(['gestionnaire', 'admin'])) {
             $onglets['assignation'] = 'À assigner';
         }
@@ -28,20 +32,25 @@ class EspaceView extends View
                 && !$projet['officiellement_assigne'] && !$projet['date_soumission']) {
                 $groupes['assignation'][] = $projet;
             }
-            if ($projet['date_soumission']) {
+            if (($projet['jours_restants'] ?? 0) < 0) {
+                $groupes['retard'][] = $projet;
+            }
+            if ($projet['statut_code'] === 'abandonne') {
+                $groupes['clotures'][] = $projet;
+            } elseif ($projet['date_soumission']) {
                 $groupes['soumis'][] = $projet;
             } elseif (in_array($projet['statut_code'], ['intention', 'brouillon', 'preparation'], true)) {
                 $groupes['preparation'][] = $projet;
             }
         }
-        $body = '<section class="container tdw-section"><div class="tdw-heading"><h1>' . $titre . '</h1>';
+        $action = '';
         if ($archives) {
             $this->context['rubrique'] = 'archives';
-            $body .= '<a class="btn tdw-btn-outline" href="' . self::e(Auth::dashboardUrl()) . '">Retour à mes dossiers</a>';
+            $action = '<a class="btn tdw-btn-outline" href="' . self::e(Auth::dashboardUrl()) . '">Retour à mes dossiers</a>';
         } elseif ($porteur) {
-            $body .= '<a class="btn tdw-btn-primary" href="' . self::e(self::url('espace', 'nouveau')) . '">Déclarer un dossier</a>';
+            $action = '<a class="btn tdw-btn-primary" href="' . self::e(self::url('espace', 'nouveau')) . '">Déclarer un dossier</a>';
         }
-        $body .= '</div>';
+        $body = '<section class="container tdw-section">' . EnteteEspaceView::render($titre, $action);
         if (!$archives) {
             $body .= '<nav class="espace-tabs" aria-label="État des dossiers">';
             foreach ($onglets as $key => $label) {
@@ -58,24 +67,19 @@ class EspaceView extends View
     public function nouveau(): void
     {
         $this->context['rubrique'] = 'nouveau';
-        $body = '<section class="container tdw-section"><div class="tdw-heading"><h1>Déclarer un dossier</h1>'
-            . '<a class="btn tdw-btn-outline" href="' . self::e(Auth::dashboardUrl()) . '">Retour à mes dossiers</a></div>'
+        $retour = '<a class="btn tdw-btn-outline" href="' . self::e(Auth::dashboardUrl()) . '">Retour à mes dossiers</a>';
+        $body = '<section class="container tdw-section">' . EnteteEspaceView::render('Déclarer un dossier', $retour)
             . $this->proposalForm() . '</section>';
         (new EspaceLayoutView($this->context))->render('Déclarer un dossier', $body);
     }
 
     private function proposalForm(): string
     {
-        $portees = '';
-        foreach ($this->context['portees'] ?? [] as $row) { $portees .= '<option value="' . (int) $row['id_portee'] . '">' . self::e($row['libelle']) . '</option>'; }
-        $natures = '';
-        foreach ($this->context['natures'] ?? [] as $row) { $natures .= '<option value="' . (int) $row['id_nature'] . '" data-budget-requis="' . (int) $row['budget_requis'] . '">' . self::e($row['libelle']) . '</option>'; }
-        $programmes = '';
-        foreach ($this->context['programmes'] ?? [] as $row) { $programmes .= '<option value="' . (int) $row['id_programme'] . '">' . self::e($row['nom']) . '</option>'; }
-        $appels = '';
-        foreach ($this->context['appels'] ?? [] as $row) { $appels .= '<option value="' . (int) $row['id_appel'] . '">' . self::e($row['intitule']) . '</option>'; }
-        $besoins = '';
-        foreach ($this->context['besoins'] ?? [] as $row) { $besoins .= '<option value="' . (int) $row['id_type_besoin'] . '">' . self::e($row['libelle']) . '</option>'; }
+        $portees = ProjetFormView::options($this->context['portees'], 'id_portee', 'libelle');
+        $natures = ProjetFormView::options($this->context['natures'], 'id_nature', 'libelle');
+        $programmes = ProjetFormView::options($this->context['programmes'], 'id_programme', 'nom');
+        $appels = ProjetFormView::options($this->context['appels'], 'id_appel', 'intitule');
+        $pays = ProjetFormView::options($this->context['pays'], 'id_pays', 'nom');
         return '<div class="tdw-panel p-4"><h2 class="h5">Identification du projet</h2>'
             . '<form action="' . self::e(self::url('espace', 'proposer')) . '" method="post" enctype="multipart/form-data" class="row g-3">' . Csrf::field() . '<div class="col-12">'
             . '<label class="form-label" for="titre">Titre</label>'
@@ -109,6 +113,11 @@ class EspaceView extends View
             . '<div class="col-md-6">'
             . '<label class="form-label" for="document">Pièce jointe</label>'
             . '<input class="form-control" type="file"  id="document" name="document" accept=".pdf,.txt,.doc,.docx,.png,.jpg,.jpeg"></div>'
+            . '<details class="col-12"><summary class="fw-semibold">Ajouter un partenaire international</summary>'
+            . '<div class="row g-3 mt-1"><label class="col-md-6">Université partenaire<input class="form-control" name="partenaire_nom" maxlength="180"></label>'
+            . '<label class="col-md-3">Pays<select class="form-select" name="partenaire_id_pays"><option value="">Choisir</option>' . $pays . '</select></label>'
+            . '<label class="col-md-3">Ville<input class="form-control" name="partenaire_ville" maxlength="100"></label>'
+            . ProjetFormView::etablissementAssocie() . '</div></details>'
             . '<h2 class="h5 mt-4">Déclaration et soumission</h2>'
             . '<div class="col-md-6">'
             . '<label class="form-label" for="en_tant_qu_intention">Type de déclaration</label>'
@@ -119,13 +128,7 @@ class EspaceView extends View
             . '<label for="date_soumission" class="form-label">Date de soumission antérieure</label>'
             . '<input class="form-control" type="date" name="date_soumission" id="date_soumission" max="' . date('Y-m-d') . '"><small>Pour une soumission déjà effectuée. Par défaut, la date du jour sera utilisée.</small></div>'
             . '<h2 class="h5 mt-4">Accompagnement</h2>'
-            . '<div class="col-md-6">'
-            . '<label class="form-label" for="id_type_besoin">Besoin d’accompagnement</label>'
-            . '<select class="form-select"  id="id_type_besoin" name="id_type_besoin">'
-            . '<option value="">Aucun</option>' . $besoins . '</select></div>'
-            . '<div class="col-12">'
-            . '<label class="form-label" for="besoin_description">Description du besoin</label>'
-            . '<textarea class="form-control"  id="besoin_description" name="besoin_description" rows="2"></textarea></div></div>'
+            . ProjetFormView::accompagnement($this->context['besoins'], false) . '</div>'
             . '<div class="col-12 d-flex flex-wrap gap-2">'
             . '<button class="btn tdw-btn-primary" name="action_depot" value="brouillon">Enregistrer</button>'
             . '<button class="btn tdw-btn-outline" id="btn-soumettre-direct" name="action_depot" value="soumettre">Déclarer une soumission</button>'

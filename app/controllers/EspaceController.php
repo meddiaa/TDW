@@ -55,7 +55,8 @@ class EspaceController extends Controller
         $context['portees'] = $referentiel->getPorteesActives();
         $context['natures'] = $referentiel->getNaturesActives();
         $context['programmes'] = $referentiel->getProgrammesActifs();
-        $context['appels'] = $referentiel->getAppels();
+        $context['appels'] = $referentiel->getAppels(true);
+        $context['pays'] = $referentiel->getPaysActifs();
         $context['besoins'] = $referentiel->getTypesBesoins();
         (new EspaceView($context))->nouveau();
     }
@@ -68,7 +69,7 @@ class EspaceController extends Controller
         }
         $this->requireCsrf();
         $data = [];
-        foreach (['titre', 'date_soumission', 'acronyme', 'resume', 'id_portee', 'id_nature', 'id_programme', 'id_appel', 'budget_estime', 'devise', 'partenaire_nom', 'partenaire_id_pays', 'partenaire_ville', 'id_type_besoin', 'besoin_description'] as $key) {
+        foreach (['titre', 'date_soumission', 'acronyme', 'resume', 'id_portee', 'id_nature', 'id_programme', 'id_appel', 'budget_estime', 'devise', 'partenaire_nom', 'partenaire_id_pays', 'partenaire_ville', 'etablissement_associe', 'id_type_besoin', 'besoin_description'] as $key) {
             $data[$key] = Validator::cleanString($_POST[$key] ?? '');
         }
         $data['est_confidentiel'] = !empty($_POST['est_confidentiel']);
@@ -85,7 +86,8 @@ class EspaceController extends Controller
             $validator->maxLength('resume', $data['resume'], 5000, 'Résumé')->positiveNumber('budget_estime', $data['budget_estime'], 'Budget estimé');
         }
         if (!$data['est_confidentiel'] && $data['id_type_besoin'] !== '') {
-            $validator->required('besoin_description', $data['besoin_description'], 'Description du besoin');
+            $validator->required('besoin_description', $data['besoin_description'], 'Description du besoin')
+                ->maxLength('besoin_description', $data['besoin_description'], 3000, 'Description du besoin');
         }
         if (!$data['est_confidentiel'] && $data['action_depot'] === 'soumettre') {
             $validator->dateIso('date_soumission', $data['date_soumission'], 'Date de soumission');
@@ -93,6 +95,24 @@ class EspaceController extends Controller
                 $validator->addError('date_soumission', 'La date de soumission doit être passée ou égale à aujourd’hui.');
             }
         }
+        $referentiel = new ReferentielModel();
+        $erreur = $referentiel->erreurProjet($data, $data['action_depot'] === 'soumettre' && !$data['est_confidentiel']);
+        if ($erreur) $validator->addError('projet', $erreur);
+        if (!$data['est_confidentiel']) {
+            $partenaire = $data['partenaire_nom'] !== '' || $data['partenaire_id_pays'] !== '' || $data['partenaire_ville'] !== ''
+                || $data['etablissement_associe'] !== '';
+            if ($partenaire) {
+                $validator->partenaire($data['partenaire_nom'], $data['partenaire_ville'], $data['etablissement_associe']);
+                if (!in_array($data['partenaire_id_pays'], array_map('strval', array_column($referentiel->getPaysActifs(), 'id_pays')), true)) {
+                    $validator->addError('partenaire_id_pays', 'Choisissez un pays pour le partenaire.');
+                }
+            }
+            if ($data['id_type_besoin'] !== '' && !in_array($data['id_type_besoin'],
+                array_map('strval', array_column($referentiel->getTypesBesoins(), 'id_type_besoin')), true)) {
+                $validator->addError('id_type_besoin', 'Type de besoin inconnu.');
+            }
+        }
+        $data['priorite'] = ($_POST['priorite'] ?? '') === 'haute' ? 'haute' : 'normale';
         if (!$validator->isValid()) {
             Session::flash('error', $validator->firstError());
             $this->redirect(View::url('espace', 'nouveau'));
@@ -105,6 +125,7 @@ class EspaceController extends Controller
             Session::flash('success', 'Dossier ' . $created['code_interne'] . ' enregistré au statut « ' . $created['statut_code'] . ' ».');
             $this->redirect(View::url('projet', 'detail', ['id' => $created['id_projet']]));
         } catch (Throwable $exception) {
+            if (isset($file)) unlink(Upload::dossierPrive() . '/' . $file['nom_stocke']);
             Session::flash('error', 'Le dossier n’a pas pu être enregistré. Vérifiez les champs et la pièce jointe.');
         }
         $this->redirect(View::url('espace', 'nouveau'));
@@ -115,7 +136,7 @@ class EspaceController extends Controller
         $projectModel = new ProjetModel();
         $filters = array_intersect_key($_GET, array_flip(['filtre_prog', 'nature', 'portee']));
         $rows = $projectModel->listerMembresEquipesPublics(array_filter($filters, 'is_string'));
-        $html = AccueilView::equipes($rows)->render();
+        $html = AccueilView::equipes($rows, (new ContenuModel())->getParametresSite())->render();
         $this->jsonResponse(true, ['html' => $html, 'count' => count($rows)]);
     }
 }

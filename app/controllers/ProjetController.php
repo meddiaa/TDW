@@ -22,7 +22,7 @@ class ProjetController extends Controller
         }
         $context = $this->buildPublicContext();
         if (Auth::hasRole(['admin', 'ministere']) && is_array($_GET['consultation'] ?? null)) {
-            $keys = ['q', 'portee', 'nature', 'statut', 'annee', 'region', 'etablissement', 'outcome', 'inclure_clos', 'partenaire_q', 'partenaire_continent', 'partenaire_pays'];
+            $keys = ['q', 'portee', 'nature', 'statut', 'annee', 'du', 'au', 'region', 'etablissement', 'outcome', 'inclure_clos', 'partenaire_q', 'partenaire_continent', 'partenaire_pays', 'partenaire_programme', 'partenaire_etablissement', 'partenaire_annee', 'partenaire_du', 'partenaire_au'];
             $context['retour'] = array_filter(array_intersect_key($_GET['consultation'], array_flip($keys)), 'is_string');
         }
         $iso = $_GET['carte'] ?? '';
@@ -31,6 +31,9 @@ class ProjetController extends Controller
             $id = filter_var($_GET['partenaire'] ?? '', FILTER_VALIDATE_INT);
             if ($id > 0) {
                 $context['carte']['partenaire'] = $id;
+                if (is_array($_GET['reseau'] ?? null)) {
+                    $context['carte']['reseau'] = array_filter($_GET['reseau'], 'is_string');
+                }
             }
         }
         $context['notifications'] = Auth::hasRole('porteur') && ($_GET['origine'] ?? '') === 'notifications';
@@ -51,7 +54,76 @@ class ProjetController extends Controller
         $context['programmes'] = $referentiel->getProgrammesActifs();
         $context['appels'] = $referentiel->getAppels(true);
         $context['pays'] = $referentiel->getPaysActifs();
+        $context['causes'] = $referentiel->causes('non_soumission');
+        $context['causes_refus'] = $referentiel->causes('refus');
+        $context['types_besoins'] = $referentiel->getTypesBesoins();
+        $context['besoins'] = $projet['est_confidentiel'] && !$projet['officiellement_assigne']
+            ? [] : $projetModel->besoins((int) $projet['id_projet']);
+        $context['documents'] = $projet['est_confidentiel'] && !$projet['officiellement_assigne']
+            ? [] : (new DocumentModel())->lister((int) $projet['id_projet']);
+        $context['motifs'] = $projetModel->motifs((int) $projet['id_projet']);
         (new ProjetView($context))->render();
+    }
+
+    public function accompagnement(): void
+    {
+        $this->requireRole('porteur');
+        $this->requireCsrf();
+        $id = (int) filter_var($_POST['id_projet'] ?? '', FILTER_VALIDATE_INT);
+        $model = new ProjetModel();
+        $projet = $model->trouverPourEspace($id, Auth::user());
+        if (!$projet || !ProjetModel::modifiable($projet, Auth::id())) $this->redirect(Auth::dashboardUrl());
+        try {
+            $model->demanderAccompagnement($id, Auth::id(),
+                (int) filter_var($_POST['id_type_besoin'] ?? '', FILTER_VALIDATE_INT),
+                Validator::cleanString($_POST['besoin_description'] ?? ''), Validator::cleanString($_POST['priorite'] ?? ''));
+            Session::flash('success', 'Demande d’accompagnement enregistrée.');
+        } catch (InvalidArgumentException $e) {
+            Session::flash('error', $e->getMessage());
+        }
+        $this->redirect(View::url('projet', 'detail', ['id' => $id]) . '#accompagnement');
+    }
+
+    public function joindre(): void
+    {
+        $this->requireRole('porteur');
+        $this->requireCsrf();
+        $id = (int) filter_var($_POST['id_projet'] ?? '', FILTER_VALIDATE_INT);
+        $projet = (new ProjetModel())->trouverPourEspace($id, Auth::user());
+        if (!$projet || !ProjetModel::modifiable($projet, Auth::id())) $this->redirect(Auth::dashboardUrl());
+        try {
+            $fichier = Upload::storeDocument($_FILES['document'] ?? []);
+            (new DocumentModel())->joindre($id, Auth::id(), $fichier);
+            Session::flash('success', 'Pièce jointe enregistrée.');
+        } catch (Throwable $e) {
+            if (isset($fichier)) unlink(Upload::dossierPrive() . '/' . $fichier['nom_stocke']);
+            Session::flash('error', 'Ajout impossible. Vérifiez le format, le nom et la taille du fichier.');
+        }
+        $this->redirect(View::url('projet', 'detail', ['id' => $id]) . '#pieces');
+    }
+
+    public function telecharger(): void
+    {
+        $this->requireAuth();
+        $id = (int) filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT);
+        $doc = (new DocumentModel())->trouver($id);
+        $projet = $doc ? (new ProjetModel())->trouverPourEspace((int) $doc['id_projet'], Auth::user()) : null;
+        if (!$projet || ($projet['est_confidentiel'] && !$projet['officiellement_assigne'])) {
+            http_response_code(404);
+            return;
+        }
+        $dossiers = ['prive' => Upload::dossierPrive(), 'uploads/demo' => TDW_ROOT . '/uploads/demo',
+            'uploads/documents' => TDW_ROOT . '/uploads/documents'];
+        $repertoire = $dossiers[dirname($doc['chemin'])] ?? null;
+        $chemin = $repertoire . '/' . basename($doc['nom_stocke']);
+        if (!$repertoire || !is_file($chemin)) {
+            http_response_code(404);
+            return;
+        }
+        header('Cache-Control: private, no-store');
+        header('Content-Type: application/octet-stream');
+        header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($doc['nom_original']));
+        readfile($chemin);
     }
 
     public function equipe(): void
@@ -98,11 +170,16 @@ class ProjetController extends Controller
         $projet = $projetModel->trouverPourEspace($idProjet, Auth::user() ?? []);
         $nouveauStatut = Validator::cleanString($_POST['nouveau_statut'] ?? '');
         $commentaire = Validator::cleanString($_POST['commentaire'] ?? '');
+        $cause = (int) filter_var($_POST['id_cause'] ?? '', FILTER_VALIDATE_INT);
+        $issue = Validator::cleanString($_POST['type_echec'] ?? '');
+        $erreur = $projet && $nouveauStatut === 'soumis' ? (new ReferentielModel())->erreurProjet($projet, true) : null;
         if ($projet === null || (int) $projet['id_porteur'] !== (int) Auth::id()) {
             Session::flash('error', 'Ce projet ne vous appartient pas.');
         } elseif ($commentaire === '') {
             Session::flash('error', 'Ajoutez un commentaire court pour expliquer la transition.');
-        } elseif (!$projetModel->changerStatut($idProjet, Auth::id() ?? 0, $nouveauStatut, $commentaire)) {
+        } elseif ($erreur) {
+            Session::flash('error', $erreur);
+        } elseif (!$projetModel->changerStatut($idProjet, Auth::id(), $nouveauStatut, $commentaire, $cause, $issue)) {
             Session::flash('error', 'Cette transition n’est pas autorisée depuis le statut actuel.');
         } else {
             Session::flash('success', 'Le statut du projet a été mis à jour.');
@@ -141,6 +218,13 @@ class ProjetController extends Controller
         foreach (['date_decision_attendue' => 'Décision attendue', 'date_debut' => 'Date de début', 'date_fin' => 'Date de fin'] as $field => $label) {
             $validator->dateIso($field, $data[$field], $label);
         }
+        $erreur = (new ReferentielModel())->erreurProjet($data, false);
+        if ($erreur) $validator->addError('projet', $erreur);
+        if ($data['date_fin'] !== '' && $data['date_fin'] < $data['date_debut']) {
+            $validator->addError('date_fin', 'La fin du projet doit suivre son début.');
+        }
+        $validator->maxLength('titre', $data['titre'], 240, 'Titre')->maxLength('acronyme', $data['acronyme'], 40, 'Acronyme');
+        if (!preg_match('/^[A-Z]{3}$/D', $data['devise'])) $validator->addError('devise', 'Utilisez un code devise à trois lettres.');
         if (!$validator->isValid() || !(new ProjetModel())->mettreAJourDetails($idProjet, Auth::id() ?? 0, $data)) {
             Session::flash('error', $validator->firstError() ?: 'Le projet est verrouillé ou inaccessible.');
         } else {
@@ -176,8 +260,14 @@ class ProjetController extends Controller
         $motif = Validator::cleanString($_POST['motif_refus'] ?? '');
         $commentaires = Validator::cleanString($_POST['commentaires_evaluateurs'] ?? '');
         $recommandations = Validator::cleanString($_POST['recommandations'] ?? '');
-        $validator = (new Validator())->required('organisme_externe', $organisme, 'Organisme externe')->required('date_retour', $dateRetour, 'Date du retour')->dateIso('date_retour', $dateRetour, 'Date du retour');
+        $validator = (new Validator())->required('organisme_externe', $organisme, 'Organisme externe')
+            ->maxLength('organisme_externe', $organisme, 150, 'Organisme externe')->required('date_retour', $dateRetour, 'Date du retour')->dateIso('date_retour', $dateRetour, 'Date du retour');
+        $cause = (int) filter_var($_POST['id_cause'] ?? '', FILTER_VALIDATE_INT);
+        if ($projet && ($dateRetour < $projet['date_soumission'] || $dateRetour > date('Y-m-d'))) {
+            $validator->addError('date_retour', 'Le retour doit être daté entre la soumission et aujourd’hui.');
+        }
         if ($decision === 'refus') {
+            if (!$cause) $validator->addError('cause', 'Choisissez la cause du refus.');
             $validator->required('motif_refus', $motif, 'Motif du refus');
         }
         $relais = Auth::hasRole('gestionnaire');
@@ -189,7 +279,7 @@ class ProjetController extends Controller
         }
         if (!$validator->isValid()) {
             Session::flash('error', $validator->firstError());
-        } elseif (!$projetModel->enregistrerRetour($idProjet, Auth::id() ?? 0, $decision, $organisme, $dateRetour, $motif, $commentaires, $recommandations, $relais)) {
+        } elseif (!$projetModel->enregistrerRetour($idProjet, Auth::id() ?? 0, $decision, $organisme, $dateRetour, $motif, $commentaires, $recommandations, $relais, $cause)) {
             Session::flash('error', 'Le retour ne peut pas être ajouté dans le statut actuel.');
         } else {
             Session::flash('success', 'Le retour externe a été enregistré.');

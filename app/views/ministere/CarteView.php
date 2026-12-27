@@ -7,9 +7,10 @@ class CarteView extends View
         array $partenaires, array $projets, int $id): void
     {
         $pays = $context['paysCarte'];
-        $html = '<section class="container tdw-section atlas"><div class="tdw-heading">'
-            . '<h1>Carte mondiale des collaborations</h1><a class="btn tdw-btn-outline" href="'
-            . self::e(Auth::dashboardUrl()) . '">Retour à mon espace</a></div>'
+        $html = '<section class="container tdw-section atlas">'
+            . (isset($context['retourReseau'])
+                ? EnteteEspaceView::render('Fiche partenaire', GestionView::bouton($context['retourReseau'], 'Retour aux partenaires'))
+                : EnteteEspaceView::avecRetour('Carte mondiale des collaborations'))
             . '<nav class="espace-tabs" aria-label="Continents partenaires">';
         foreach (['' => 'Monde'] + $continents as $code => $nom) {
             $url = self::url('carte', 'index', $code ? ['continent' => $code] : []);
@@ -36,7 +37,7 @@ class CarteView extends View
         if ($iso === '') {
             $liste .= $this->listePays($selection);
         } else {
-            $liste .= $this->detail($pays[$iso], $partenaires, $projets, $id);
+            $liste .= $this->detail($pays[$iso], $partenaires, $projets, $id, $context['filtresReseau'] ?? null);
         }
         $liste .= '</section>';
         $html .= ($id ? $liste . $carte : $carte . $liste) . '</div></section>';
@@ -48,18 +49,17 @@ class CarteView extends View
         if (!$pays) {
             return '<p>Aucun partenaire enregistré.</p>';
         }
-        $html = '<h2>Pays partenaires</h2><div class="atlas-ligne atlas-entete"><span>Pays</span>'
-            . '<span>Partenaires</span><span>Projets</span></div>';
+        $html = '<h2>Pays partenaires</h2>';
         foreach ($pays as $p) {
-            $html .= '<a class="atlas-ligne" href="' . self::e($p['url']) . '" data-code="' . self::e($p['iso']) . '">'
-                . '<strong>' . self::e($p['nom']) . '</strong><span>' . (int) $p['partenaires']
-                . '<span class="visually-hidden"> partenaires</span></span><span>' . (int) $p['projets']
-                . '<span class="visually-hidden"> projets</span></span></a>';
+            $html .= '<div class="atlas-ligne"><div><strong>' . self::e($p['nom']) . '</strong>'
+                . '<small>Partenaires · ' . (int) $p['partenaires'] . ' &nbsp; Projets · ' . (int) $p['projets'] . '</small></div>'
+                . '<a class="btn btn-sm tdw-btn-outline" href="' . self::e($p['url']) . '" data-code="' . self::e($p['iso'])
+                . '" aria-label="Détails du pays ' . self::e($p['nom']) . '">Détails</a></div>';
         }
         return $html;
     }
 
-    private function detail(array $pays, array $partenaires, array $projets, int $id): string
+    private function detail(array $pays, array $partenaires, array $projets, int $id, ?array $reseau): string
     {
         $iso = $pays['iso'];
         $retour = $id ? ['pays' => $iso] : ['continent' => $pays['continent']];
@@ -69,6 +69,9 @@ class CarteView extends View
             $a = $partenaires[$id];
             $html .= '<h2>' . self::e($a['nom']) . '</h2><p>' . self::e($a['type_partenaire'])
                 . ' · ' . self::e($a['ville']) . ', ' . self::e($pays['nom']) . '</p>';
+            if ($a['etablissement_associe']) {
+                $html .= '<p>Établissement associé · ' . self::e($a['etablissement_associe']) . '</p>';
+            }
         } else {
             $html .= '<h2>' . self::e($pays['nom']) . '</h2><h3>Partenaires (' . count($partenaires) . ')</h3>';
             foreach ($partenaires as $cle => $a) {
@@ -78,7 +81,9 @@ class CarteView extends View
                     . '" aria-label="Fiche de ' . self::e($a['nom']) . '">Voir la fiche</a></div>';
             }
         }
-        $html .= '<h3>Projets communs (' . count($projets) . ')</h3>';
+        $filtre = !empty($reseau['partenaire_programme']) || !empty($reseau['partenaire_etablissement'])
+            || !empty($reseau['partenaire_annee']) || !empty($reseau['partenaire_du']) || !empty($reseau['partenaire_au']);
+        $html .= '<h3>' . ($filtre ? 'Projets de la sélection' : 'Projets communs') . ' (' . count($projets) . ')</h3>';
         if (!$projets) {
             $html .= '<p>Aucun projet non archivé pour cette sélection.</p>';
         }
@@ -86,6 +91,7 @@ class CarteView extends View
             $params = ['id' => $p['id_projet'], 'carte' => $iso];
             if ($id) {
                 $params['partenaire'] = $id;
+                if ($reseau !== null) $params['reseau'] = $reseau;
             }
             $html .= '<div class="atlas-item"><strong>' . self::e($p['titre']) . '</strong><span>'
                 . self::e($p['sigle']) . ' · ' . self::e($p['statut']) . '</span>';

@@ -48,10 +48,26 @@ class ProjetView extends View
             . '<dt class="col-sm-4">Nature</dt><dd class="col-sm-8">' . self::e($p['nature_libelle']) . '</dd>'
             . '<dt class="col-sm-4">Programme</dt><dd class="col-sm-8">' . self::e($p['programme_nom']) . '</dd>'
             . '<dt class="col-sm-4">Appel</dt><dd class="col-sm-8">' . self::e($p['appel_intitule']) . '</dd>'
-            . '<dt class="col-sm-4">Intention</dt><dd class="col-sm-8">' . self::e(FormatHelper::dateFr($p['date_intention'])) . '</dd>'
+            . '<dt class="col-sm-4">Budget estimé</dt><dd class="col-sm-8">'
+            . ($p['budget_estime'] === null ? 'Non renseigné' : self::e(number_format((float) $p['budget_estime'], 2, ',', ' ') . ' ' . $p['devise'])) . '</dd>'
+            . '<dt class="col-sm-4">Début du projet</dt><dd class="col-sm-8">' . self::e(FormatHelper::dateFr($p['date_debut'])) . '</dd>'
+            . '<dt class="col-sm-4">Fin du projet</dt><dd class="col-sm-8">' . self::e(FormatHelper::dateFr($p['date_fin'])) . '</dd>'
+            . '<dt class="col-sm-4">Déclaration</dt><dd class="col-sm-8">' . self::e(FormatHelper::dateFr($p['date_intention'])) . '</dd>'
             . '<dt class="col-sm-4">Soumission</dt><dd class="col-sm-8">' . self::e(FormatHelper::dateFr($p['date_soumission'])) . '</dd>'
             . '<dt class="col-sm-4">Décision attendue</dt><dd class="col-sm-8">' . self::e(FormatHelper::dateFr($p['date_decision_attendue'])) . '</dd></dl></div>' . $this->editForm();
-        $body .= $this->history();
+        foreach ($this->context['besoins'] as $besoin) {
+            $body .= '<section class="tdw-panel p-4 mt-4"><h2 class="h5">Accompagnement demandé</h2><strong>'
+                . self::e($besoin['libelle']) . '</strong> · Priorité ' . self::e($besoin['priorite'])
+                . '<p class="mb-0">' . self::e($besoin['description']) . '</p></section>';
+        }
+        if ($this->editable()) {
+            $body .= '<details class="tdw-panel p-4 mt-4" id="accompagnement"><summary>Demander un accompagnement</summary>'
+                . '<form method="post" class="row g-3" action="' . self::e(self::url('projet', 'accompagnement')) . '">'
+                . Csrf::field() . '<input type="hidden" name="id_projet" value="' . (int) $p['id_projet'] . '">'
+                . ProjetFormView::accompagnement($this->context['types_besoins'], true)
+                . '<div><button class="btn tdw-btn-primary">Enregistrer la demande</button></div></form></details>';
+        }
+        $body .= $this->documents() . $this->history();
         $body .= $this->feedbackList();
         $body .= '</div><div class="col-lg-4">' . $this->actions() . $this->members() . $this->partners()
             . '<figure class="fiche-qr" hidden><canvas data-fiche="' . self::e(self::url('projet', 'detail', ['id' => $p['id_projet']]))
@@ -66,7 +82,12 @@ class ProjetView extends View
             $from = $row['ancien_libelle'] ? self::e($row['ancien_libelle']) . ' → ' : '';
             $html .= '<li><strong>' . $from . self::e($row['nouveau_libelle']) . '</strong><span>' . self::e(FormatHelper::dateTimeFr($row['created_at'])) . ' · ' . self::e($row['auteur_nom']) . '</span><p>' . self::e($row['commentaire']) . '</p></li>';
         }
-        return $html . '</ol></div>';
+        $html .= '</ol>';
+        $types = ['abandon' => 'Abandon', 'non_soumission' => 'Non-soumission', 'refus' => 'Refus'];
+        foreach ($this->context['motifs'] as $motif) {
+            $html .= '<p><strong>' . self::e($types[$motif['type_echec']]) . '</strong> · ' . self::e($motif['libelle']) . '</p>';
+        }
+        return $html . '</div>';
     }
 
     private function feedbackList(): string
@@ -84,10 +105,48 @@ class ProjetView extends View
 
     private function editable(): bool
     {
-        $p = $this->context['projet'];
-        return Auth::hasRole('porteur') && (int) $p['id_porteur'] === Auth::id()
-            && !$p['archived_at'] && (!$p['est_confidentiel'] || $p['officiellement_assigne'])
-            && ((int) $p['ordre_pipeline'] < 4 || $p['statut_code'] === 'revision_demandee');
+        return Auth::hasRole('porteur') && ProjetModel::modifiable($this->context['projet'], Auth::id());
+    }
+
+    private function documents(): string
+    {
+        if (!$this->context['documents'] && !$this->editable()) return '';
+        $html = '<section id="pieces" class="tdw-panel p-4 mt-4"><h2 class="h5">Pièces jointes</h2>';
+        foreach ($this->context['documents'] as $doc) {
+            $url = self::url('projet', 'telecharger', ['id' => $doc['id_document']]);
+            $html .= '<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center border-bottom py-2">'
+                . '<span>' . self::e($doc['nom_original']) . ' · ' . ceil($doc['taille_octets'] / 1024) . ' Ko</span>'
+                . '<a class="btn btn-sm tdw-btn-outline" href="' . self::e($url)
+                . '" aria-label="Télécharger ' . self::e($doc['nom_original']) . '">Télécharger</a></div>';
+        }
+        if ($this->editable()) {
+            $html .= '<form class="mt-3" method="post" enctype="multipart/form-data" action="' . self::e(self::url('projet', 'joindre')) . '">'
+                . Csrf::field() . '<input type="hidden" name="id_projet" value="' . (int) $this->context['projet']['id_projet'] . '">'
+                . '<label>PDF, Word, texte ou image JPG/PNG, 5 Mo maximum<input name="document" type="file" required class="form-control my-2" accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png"></label> '
+                . '<button class="btn btn-sm tdw-btn-outline">Ajouter la pièce</button></form>';
+        }
+        return $html . '</section>';
+    }
+
+    private function causes(bool $refus): string
+    {
+        $html = '<label class="form-label w-100">Cause principale<select name="id_cause" class="form-select"'
+            . ($refus ? '' : ' required') . '><option value="">Choisir une cause</option>';
+        foreach ($this->context[$refus ? 'causes_refus' : 'causes'] as $cause) {
+            $html .= '<option value="' . (int) $cause['id_cause'] . '">' . self::e($cause['libelle']) . '</option>';
+        }
+        return $html . '</select></label>';
+    }
+
+    private function abandon(int $id): string
+    {
+        return '<details class="my-3"><summary>Abandon ou non-soumission</summary><form method="post" action="'
+            . self::e(self::url('projet', 'transitionner')) . '">' . Csrf::field()
+            . '<input type="hidden" name="id_projet" value="' . $id . '"><input type="hidden" name="nouveau_statut" value="abandonne">'
+            . '<label class="form-label w-100">Issue<select class="form-select" name="type_echec">'
+            . '<option value="abandon">Abandon</option><option value="non_soumission">Non-soumission</option></select></label>'
+            . $this->causes(false) . '<label class="form-label w-100">Explication<textarea class="form-control" name="commentaire" required></textarea></label>'
+            . '<button class="btn btn-sm btn-outline-danger" data-confirm="Clôturer définitivement ce dossier sans dépôt ?">Clôturer le dossier</button></form></details>';
     }
 
     private function feedbackForm(): string
@@ -106,6 +165,7 @@ class ProjetView extends View
             . '<label class="form-label" for="date_retour">Date du retour</label>'
             . '<input class="form-control" type="date"  id="date_retour" name="date_retour" value="' . date('Y-m-d') . '" required></div>'
             . '<div class="col-12">'
+            . $this->causes(true)
             . '<label class="form-label" for="motif_refus">Motif du refus</label>'
             . '<textarea class="form-control"  id="motif_refus" name="motif_refus" rows="2"></textarea></div>'
             . '<div class="col-12">'
@@ -131,8 +191,8 @@ class ProjetView extends View
         }
         $html = '<div class="tdw-panel p-4"><h2 class="h5">Actions du porteur</h2>';
         if (Auth::hasRole('porteur') && (int) $p['id_porteur'] === (int) Auth::id()) {
-            $next = ['intention' => ['brouillon'], 'brouillon' => ['preparation'], 'preparation' => ['soumis'], 'revision_demandee' => ['preparation']][$p['statut_code']] ?? [];
-            if (!$this->editable()) {
+            $next = ['intention' => ['brouillon'], 'brouillon' => ['preparation'], 'preparation' => ['soumis'], 'soumis' => ['evaluation'], 'revision_demandee' => ['preparation']][$p['statut_code']] ?? [];
+            if (!$this->editable() && $p['statut_code'] !== 'soumis') {
                 $next = [];
                 if ($p['archived_at']) {
                     $html .= '<p>Dossier archivé.</p>';
@@ -142,11 +202,12 @@ class ProjetView extends View
                     return '';
                 }
             }
-            foreach ($next as $code) { $label = ['brouillon' => 'Passer en brouillon', 'preparation' => 'Passer en préparation', 'soumis' => 'Soumettre', 'revision_demandee' => 'Reprendre en préparation'][$code]; $html .= '<form action="' . self::e(self::url('projet', 'transitionner')) . '" method="post" class="mb-2">' . Csrf::field() . '<input type="hidden" name="id_projet" value="' . (int) $p['id_projet'] . '">'
+            foreach ($next as $code) { $label = ['brouillon' => 'Passer en brouillon', 'preparation' => 'Passer en préparation', 'soumis' => 'Soumettre', 'evaluation' => 'Déclarer la mise en évaluation', 'revision_demandee' => 'Reprendre en préparation'][$code]; $html .= '<form action="' . self::e(self::url('projet', 'transitionner')) . '" method="post" class="mb-2">' . Csrf::field() . '<input type="hidden" name="id_projet" value="' . (int) $p['id_projet'] . '">'
             . '<input type="hidden" name="nouveau_statut" value="' . self::e($code) . '">'
             . '<input class="form-control form-control-sm mb-2" name="commentaire" aria-label="Commentaire de transition" placeholder="Commentaire de transition" required>'
             . '<button class="btn btn-sm tdw-btn-primary w-100">' . $label . '</button></form>'; }
             if (!$p['date_soumission'] && in_array($p['statut_code'], ['intention', 'brouillon', 'preparation'], true)) {
+                if ($this->editable()) $html .= $this->abandon((int) $p['id_projet']);
                 $operation = $p['archived_at'] ? 'restaurer' : 'archiver';
                 $label = $p['archived_at'] ? 'Restaurer ce dossier' : 'Archiver ce dossier';
                 $html .= '<form action="' . self::e(self::url('projet', 'archiver')) . '" method="post">' . Csrf::field() . '<input type="hidden" name="id_projet" value="' . (int) $p['id_projet'] . '">'
@@ -163,18 +224,10 @@ class ProjetView extends View
         if (!$this->editable()) {
             return '';
         }
-        $select = static function (array $rows, string $idKey, string $labelKey, mixed $selected, string $empty = ''): string {
-            $html = $empty !== '' ? '<option value="">' . self::e($empty) . '</option>' : '';
-            foreach ($rows as $row) {
-                $id = (string) $row[$idKey];
-                $html .= '<option value="' . (int) $id . '"' . ($id === (string) $selected ? ' selected' : '') . '>' . self::e($row[$labelKey]) . '</option>';
-            }
-            return $html;
-        };
-        $portees = $select($this->context['portees'] ?? [], 'id_portee', 'libelle', $p['id_portee']);
-        $natures = $select($this->context['natures'] ?? [], 'id_nature', 'libelle', $p['id_nature']);
-        $programmes = $select($this->context['programmes'] ?? [], 'id_programme', 'nom', $p['id_programme'], 'Non rattaché');
-        $appels = $select($this->context['appels'] ?? [], 'id_appel', 'intitule', $p['id_appel'], 'Non rattaché');
+        $portees = ProjetFormView::options($this->context['portees'] ?? [], 'id_portee', 'libelle', $p['id_portee']);
+        $natures = ProjetFormView::options($this->context['natures'] ?? [], 'id_nature', 'libelle', $p['id_nature']);
+        $programmes = ProjetFormView::options($this->context['programmes'] ?? [], 'id_programme', 'nom', $p['id_programme'], 'Non rattaché');
+        $appels = ProjetFormView::options($this->context['appels'] ?? [], 'id_appel', 'intitule', $p['id_appel'], 'Non rattaché');
         return '<details class="tdw-panel p-4 mt-4">'
             . '<summary>Modifier le dossier</summary>'
             . '<p class="small text-muted">Les champs sont verrouillés dès le statut « soumis ». Une révision demandée rouvre la préparation.</p>'
@@ -201,7 +254,7 @@ class ProjetView extends View
             . '<textarea class="form-control"  id="resume" name="resume" rows="4">' . self::e($p['resume']) . '</textarea></div>'
             . '<div class="col-md-4">'
             . '<label class="form-label" for="budget_estime">Budget estimé</label>'
-            . '<input class="form-control"  id="budget_estime" name="budget_estime" value="' . self::e($p['budget_estime']) . '"></div>'
+            . '<input class="form-control"  id="budget_estime" name="budget_estime" value="' . self::e($p['budget_estime']) . '"><small id="hint-budget-nature"></small></div>'
             . '<div class="col-md-4">'
             . '<label class="form-label" for="date_decision_attendue">Décision attendue</label>'
             . '<input class="form-control" type="date"  id="date_decision_attendue" name="date_decision_attendue" value="' . self::e($p['date_decision_attendue']) . '"></div>'
@@ -253,7 +306,9 @@ class ProjetView extends View
     {
         $html = '<div class="tdw-panel p-4 mt-4"><h2 class="h5">Partenaires internationaux</h2>';
         foreach ($this->context['partenaires'] ?? [] as $row) {
-            $html .= '<div class="border-bottom py-2"><strong>' . self::e($row['nom']) . '</strong><br><span class="small text-muted">' . self::e($row['pays_nom'] . ' · ' . $row['ville'] . ' · ' . $row['role_partenaire']) . '</span></div>';
+            $html .= '<div class="border-bottom py-2"><strong>' . self::e($row['nom']) . '</strong><br><span class="small text-muted">' . self::e($row['pays_nom'] . ' · ' . $row['ville'] . ' · ' . $row['role_partenaire']) . '</span>'
+                . ($row['etablissement_associe'] ? '<small class="d-block">Établissement associé · ' . self::e($row['etablissement_associe']) . '</small>' : '')
+                . '</div>';
             if ($this->editable()) {
                 $html .= $this->formulaireEquipe((int) $row['id_partenaire'])
                     . '<button class="btn btn-sm btn-outline-danger" name="operation" value="partenaire" data-confirm="Retirer ce partenaire du dossier ?">Retirer du dossier</button></form>';
@@ -267,16 +322,17 @@ class ProjetView extends View
             $html .= '<form action="' . self::e(self::url('consultation', 'ajouterPartenaire')) . '" method="post" class="mt-3 row g-2">' . Csrf::field() . '<input type="hidden" name="id_projet" value="' . (int) $p['id_projet'] . '">'
             . '<div class="col-12">'
             . '<label class="form-label small" for="nom">Université partenaire</label>'
-            . '<input class="form-control form-control-sm"  id="nom" name="nom" required></div>'
+            . '<input class="form-control form-control-sm"  id="nom" name="nom" maxlength="180" required></div>'
             . '<div class="col-12">'
             . '<label class="form-label small" for="id_pays">Pays</label>'
             . '<select class="form-select form-select-sm"  id="id_pays" name="id_pays" required>' . $options . '</select></div>'
             . '<div class="col-7">'
             . '<label class="form-label small" for="ville">Ville</label>'
-            . '<input class="form-control form-control-sm"  id="ville" name="ville" required></div>'
+            . '<input class="form-control form-control-sm"  id="ville" name="ville" maxlength="100" required></div>'
             . '<div class="col-5">'
             . '<label class="form-label small" for="role_partenaire">Rôle</label>'
             . '<input class="form-control form-control-sm"  id="role_partenaire" name="role_partenaire" value="Partenaire scientifique"></div>'
+            . ProjetFormView::etablissementAssocie()
             . '<div class="col-12">'
             . '<button class="btn btn-sm tdw-btn-outline w-100">Ajouter le partenaire</button></div></form>';
         }

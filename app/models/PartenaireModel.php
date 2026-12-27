@@ -3,52 +3,64 @@ if (!defined('TDW_APP')) { http_response_code(403); exit('Accès direct interdit
 
 class PartenaireModel extends Model
 {
+    private function filtrerProjets(array $filtres, array &$conditions, array &$params): void
+    {
+        foreach (['programme' => 'pr.id_programme', 'etablissement' => 'pr.id_etablissement',
+            'annee' => 'YEAR(COALESCE(pr.date_soumission, pr.date_intention))'] as $cle => $colonne) {
+            if (($filtres['partenaire_' . $cle] ?? '') === '') continue;
+            $conditions[] = $colonne . ' = :' . $cle;
+            $params[':' . $cle] = $filtres['partenaire_' . $cle];
+        }
+        foreach (['du' => '>=', 'au' => '<='] as $cle => $operateur) {
+            if (($filtres['partenaire_' . $cle] ?? '') === '') continue;
+            $conditions[] = "COALESCE(pr.date_soumission, pr.date_intention) $operateur :$cle";
+            $params[':' . $cle] = $filtres['partenaire_' . $cle];
+        }
+    }
+
     public function lister(array $filtres = []): array
     {
         $conditions = ['p.archived_at IS NULL'];
         $params = [];
-        if (!empty($filtres['q'])) {
+        if (!empty($filtres['partenaire_q'])) {
             $conditions[] = '(LOWER(p.nom) LIKE :terme0 OR LOWER(p.ville) LIKE :terme1 OR LOWER(pa.nom) LIKE :terme2)';
-            $terme = '%' . FormatHelper::normaliserTexte((string) $filtres['q']) . '%';
+            $terme = '%' . FormatHelper::normaliserTexte((string) $filtres['partenaire_q']) . '%';
             for ($i = 0; $i < 3; $i++) {
                 $params[':terme' . $i] = $terme;
             }
         }
-        if (!empty($filtres['continent'])) {
+        if (!empty($filtres['partenaire_continent'])) {
             $conditions[] = 'LOWER(c.nom) = LOWER(:continent)';
-            $params[':continent'] = (string) $filtres['continent'];
+            $params[':continent'] = (string) $filtres['partenaire_continent'];
         }
-        if (!empty($filtres['pays'])) {
+        if (!empty($filtres['partenaire_pays'])) {
             $conditions[] = 'pa.code_iso3 = :pays';
-            $params[':pays'] = (string) $filtres['pays'];
+            $params[':pays'] = (string) $filtres['partenaire_pays'];
         }
-        return $this->fetchAll(
-            'SELECT p.id_partenaire, p.nom, p.ville, p.type_partenaire, p.site_web,
-                    pa.nom AS pays_nom, pa.code_iso3, c.nom AS continent_nom,
-                    COUNT(DISTINCT pr.id_projet) AS projets_count,
-                    COUNT(DISTINCT CASE WHEN pr.date_soumission IS NOT NULL THEN pr.id_projet END) AS soumis_count,
-                    COUNT(DISTINCT CASE WHEN st.code = \'accepte\' THEN pp.id_projet END) AS acceptes_count
+        $this->filtrerProjets($filtres, $conditions, $params);
+        // Même périmètre pour le classement et les compteurs, sans compter deux fois un projet partagé.
+        $base = '
              FROM partenaire p
              INNER JOIN pays pa ON pa.id_pays = p.id_pays
              INNER JOIN continent c ON c.id_continent = pa.id_continent
              LEFT JOIN projet_partenaire pp ON pp.id_partenaire = p.id_partenaire AND pp.archived_at IS NULL
              LEFT JOIN projet pr ON pr.id_projet = pp.id_projet AND pr.archived_at IS NULL
              LEFT JOIN statut_projet st ON st.id_statut = pr.id_statut
-             WHERE ' . implode(' AND ', $conditions) . '
+             WHERE ' . implode(' AND ', $conditions);
+        $stats = $this->fetchOne('SELECT COUNT(DISTINCT p.id_partenaire) AS total,
+            COUNT(DISTINCT p.id_pays) AS pays, COUNT(DISTINCT pr.id_projet) AS projets' . $base, $params);
+        $rows = $this->fetchAll(
+            'SELECT p.id_partenaire, p.nom, p.ville, p.type_partenaire, p.site_web,
+                    pa.nom AS pays_nom, pa.code_iso3, c.nom AS continent_nom,
+                    COUNT(DISTINCT pr.id_projet) AS projets_count,
+                    COUNT(DISTINCT CASE WHEN pr.date_soumission IS NOT NULL THEN pr.id_projet END) AS soumis_count,
+                    COUNT(DISTINCT CASE WHEN st.code = \'accepte\' THEN pp.id_projet END) AS acceptes_count' . $base . '
              GROUP BY p.id_partenaire, p.nom, p.ville, p.type_partenaire, p.site_web,
                       pa.nom, pa.code_iso3, c.nom
              ORDER BY projets_count DESC, p.nom ASC',
             $params
         );
-    }
-
-    public function statistiques(): array
-    {
-        return [
-            'total' => (int) $this->fetchScalar('SELECT COUNT(*) FROM partenaire WHERE archived_at IS NULL'),
-            'pays' => (int) $this->fetchScalar('SELECT COUNT(DISTINCT id_pays) FROM partenaire WHERE archived_at IS NULL'),
-            'projets' => (int) $this->fetchScalar('SELECT COUNT(DISTINCT pp.id_projet) FROM projet_partenaire pp INNER JOIN projet pr ON pr.id_projet = pp.id_projet AND pp.archived_at IS NULL AND pr.archived_at IS NULL INNER JOIN partenaire p ON p.id_partenaire = pp.id_partenaire WHERE p.archived_at IS NULL'),
-        ];
+        return ['lignes' => $rows, 'stats' => $stats];
     }
 
     public function paysCarte(): array
@@ -67,17 +79,20 @@ class PartenaireModel extends Model
             ORDER BY pa.nom");
     }
 
-    public function collaborations(string $iso): array
+    public function collaborations(string $iso, array $filtres = []): array
     {
-        return $this->fetchAll("SELECT a.id_partenaire, a.nom, a.ville, a.type_partenaire,
-                p.id_projet, p.titre, e.sigle, e.nom AS etablissement, s.libelle AS statut, pp.role_partenaire
+        $conditions = ['a.archived_at IS NULL', 'pa.code_iso3 = :iso'];
+        $params = [':iso' => $iso];
+        $this->filtrerProjets($filtres, $conditions, $params);
+        return $this->fetchAll("SELECT a.id_partenaire, a.nom, a.ville, a.etablissement_associe, a.type_partenaire,
+                pr.id_projet, pr.titre, e.sigle, e.nom AS etablissement, s.libelle AS statut, pp.role_partenaire
             FROM partenaire a
             JOIN pays pa ON pa.id_pays = a.id_pays
             LEFT JOIN projet_partenaire pp ON pp.id_partenaire = a.id_partenaire AND pp.archived_at IS NULL
-            LEFT JOIN projet p ON p.id_projet = pp.id_projet AND p.archived_at IS NULL
-            LEFT JOIN etablissement e ON e.id_etablissement = p.id_etablissement
-            LEFT JOIN statut_projet s ON s.id_statut = p.id_statut
-            WHERE a.archived_at IS NULL AND pa.code_iso3 = :iso
-            ORDER BY a.nom, p.date_intention DESC", [':iso' => $iso]);
+            LEFT JOIN projet pr ON pr.id_projet = pp.id_projet AND pr.archived_at IS NULL
+            LEFT JOIN etablissement e ON e.id_etablissement = pr.id_etablissement
+            LEFT JOIN statut_projet s ON s.id_statut = pr.id_statut
+            WHERE " . implode(' AND ', $conditions) . "
+            ORDER BY a.nom, pr.date_intention DESC", $params);
     }
 }

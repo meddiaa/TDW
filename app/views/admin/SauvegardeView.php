@@ -8,7 +8,7 @@ class SauvegardeView extends GestionView
         $url = self::url('sauvegarde');
         $copie = Session::get('derniere_copie');
         $html = self::debut($url) . '<h2>Télécharger la base</h2>'
-            . '<p class="gestion-large">Les ' . $nombre . ' tables incluent les données personnelles et les mots de passe hachés. Conservez le fichier en lieu sûr. Copiez séparément les médias du dossier uploads.</p>'
+            . '<p class="gestion-large">Les ' . $nombre . ' tables incluent les données personnelles et les mots de passe hachés. Conservez le fichier en lieu sûr. Copiez séparément les médias de uploads et le dossier privé des pièces jointes, situé à côté du projet.</p>'
             . self::champ('format', 'Format', 'json', 'select', true, ['json' => 'JSON — restauration ici', 'sql' => 'SQL — import dans une base vide'])
             . self::champ('actuel', 'Votre mot de passe', '', 'password')
             . '<div class="gestion-actions"><button class="btn tdw-btn-primary">Télécharger</button></div></form>'

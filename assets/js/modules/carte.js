@@ -73,7 +73,7 @@ $(function () {
             nom.textContent = p.nom;
             marqueur.unbindTooltip().bindTooltip(nom, { permanent: true, direction: 'right', offset: [6, 0] });
         }
-        var lien = $('.atlas-ligne[data-code]').filter(function () { return this.dataset.code === p.iso; });
+        var lien = $('.atlas-ligne [data-code]').filter(function () { return this.dataset.code === p.iso; });
         lien.on('mouseenter focus', function () { marqueur.openTooltip(); });
         lien.on('mouseleave blur', function () { marqueur.closeTooltip(); });
     });

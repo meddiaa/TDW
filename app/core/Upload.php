@@ -19,9 +19,15 @@ class Upload
         'jpeg' => ['image/jpeg'],
     ];
 
-    public static function storeDocument(array $file, string $targetDir = 'uploads/documents'): array
+    public static function dossierPrive(): string
     {
-        return self::store($file, $targetDir, self::ALLOWED_DOCUMENTS);
+        // Le dossier est extérieur à l’alias Apache de l’application.
+        return dirname(TDW_ROOT) . '/' . basename(TDW_ROOT) . '-pieces';
+    }
+
+    public static function storeDocument(array $file): array
+    {
+        return self::store($file, 'prive', self::ALLOWED_DOCUMENTS);
     }
 
     public static function media(string $field, bool $video = false): ?string
@@ -64,7 +70,8 @@ class Upload
             throw new RuntimeException('Le contenu réel du fichier ne correspond pas à son extension.');
         }
 
-        $absoluteDir = TDW_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $targetDir);
+        if (mb_strlen($originalName) > 180) throw new RuntimeException('Nom de fichier trop long.');
+        $absoluteDir = $targetDir === 'prive' ? self::dossierPrive() : TDW_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $targetDir);
         if (!is_dir($absoluteDir)) {
             mkdir($absoluteDir, 0755, true);
         }

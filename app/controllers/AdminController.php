@@ -25,6 +25,9 @@ class AdminController extends Controller
                     'delai_retour_jours' => Saisie::entier('delai_retour_jours', 1, 365),
                     'limite_actualites' => Saisie::entier('limite_actualites', 1, 20),
                 ];
+                foreach (ContenuModel::LIBELLES as $cle => $libelle) {
+                    $p[$cle] = Saisie::texte($cle, 100);
+                }
                 foreach (['couleur_principale', 'couleur_action'] as $cle) {
                     $p[$cle] = $this->couleur(Saisie::texte($cle, 7));
                 }

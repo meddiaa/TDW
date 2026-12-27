@@ -16,11 +16,8 @@
 .atlas-liste { scroll-margin-top: 4.5rem; min-height: 100%; border-left: 1px solid var(--border-rule); padding: 1.15rem; overflow-wrap: anywhere; }
 .atlas-liste h2 { font-size: 1.28rem; margin-bottom: 1rem; }
 .atlas-liste h3 { font-size: 1rem; margin: 1.25rem 0 .65rem; color: var(--civic-emerald-dark); }
-.atlas-ligne { display: grid; align-items: center; grid-template-columns: 1fr 5.7rem 3.3rem; padding: .9rem .3rem; border-bottom: 1px solid var(--border-rule); font-size: .92rem; font-variant-numeric: tabular-nums; text-decoration: none; color: var(--ink-primary); }
-.atlas-ligne > span:not(:first-child) { text-align: center; }
-.atlas-ligne strong { color: var(--civic-emerald-dark); text-decoration: underline; text-underline-offset: .2rem; }
-a.atlas-ligne:hover, a.atlas-ligne:focus-visible { background: var(--civic-emerald-soft); }
-.atlas-entete { color: var(--ink-secondary); font-size: .8rem; background: var(--paper-base); padding-block: .45rem; }
+.atlas-ligne { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .8rem 0; border-bottom: 1px solid var(--border-rule); }
+.atlas-ligne small { display: block; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .atlas-item { display: grid; justify-items: start; gap: .3rem; border-top: 1px solid var(--border-rule); padding: .8rem 0; font-size: .93rem; line-height: 1.45; }
 .atlas-item span { color: var(--ink-muted); font-size: .88rem; }
 .atlas-item a { margin-top: .2rem; }

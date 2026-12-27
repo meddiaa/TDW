@@ -19,6 +19,13 @@ class Validator
         return trim((string) $value);
     }
 
+    public function partenaire(string $nom, string $ville, string $associe): self
+    {
+        return $this->required('nom', $nom, 'Nom du partenaire')->maxLength('nom', $nom, 180, 'Nom du partenaire')
+            ->required('ville', $ville, 'Ville')->maxLength('ville', $ville, 100, 'Ville')
+            ->maxLength('etablissement_associe', $associe, 180, 'Établissement associé');
+    }
+
     public function required(string $field, string $value, string $label): self
     {
         if ($value === '') {
@@ -73,7 +80,7 @@ class Validator
     public function dateIso(string $field, string $value, string $label): self
     {
         if ($value !== '') {
-            $dt = DateTime::createFromFormat('Y-m-d', $value);
+            $dt = preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $value) ? DateTime::createFromFormat('Y-m-d', $value) : false;
             if ($dt === false || $dt->format('Y-m-d') !== $value) {
                 $this->errors[$field] = sprintf('Le champ « %s » doit être une date valide (AAAA-MM-JJ).', $label);
             }

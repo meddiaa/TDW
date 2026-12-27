@@ -40,7 +40,7 @@ class ConsultationView extends View
             . '<select class="form-select"  id="outcome" name="outcome">'
             . '<option value="">Tous</option>' . $this->option('en_cours', 'En cours', $filters['outcome'] ?? '') . $this->option('accepte', 'Acceptés', $filters['outcome'] ?? '') . $this->option('refuse', 'Refusés', $filters['outcome'] ?? '') . '</select></div>';
         $form .= $this->select('region', 'Région', $this->context['regions'] ?? [], 'code', 'nom', $filters['region'] ?? '') . $this->select('etablissement', 'Établissement', $this->context['etablissements'] ?? [], 'id_etablissement', 'sigle', $filters['etablissement'] ?? '');
-        $form .= '<div class="col-12 d-flex flex-wrap gap-2 mt-3">'
+        $form .= $this->periode('') . '<div class="col-12 d-flex flex-wrap gap-2 mt-3">'
             . '<label class="form-check align-self-center">'
             . '<input class="form-check-input" type="checkbox" name="inclure_clos" value="1"' . (!empty($filters['inclure_clos']) ? ' checked' : '') . '> Inclure les appels clos</label>'
             . '<button id="btn-consultation-ajax" class="btn tdw-btn-primary" type="submit" data-url="' . self::e(self::url('consultation', 'ajax')) . '">Filtrer</button>'
@@ -52,40 +52,52 @@ class ConsultationView extends View
         foreach ($this->context['pays'] ?? [] as $country) { $continents[$country['continent_nom']] = $country['continent_nom']; }
         $continentOptions = '<option value="">Tous les continents</option>';
         foreach ($continents as $continent) { $continentOptions .= '<option value="' . self::e($continent) . '"' . ($continent === ($filters['partenaire_continent'] ?? '') ? ' selected' : '') . '>' . self::e($continent) . '</option>'; }
-        $partnerFilter = '<form method="get" action="index.php#reseau" id="partner-filters" class="row g-2 mb-3">'
+        $partnerFilter = '<form method="get" action="index.php#reseau" id="partner-filters" class="row g-2 mb-3 align-items-end">'
             . '<input type="hidden" name="c" value="consultation">'
             . '<input type="hidden" name="a" value="index"><span hidden id="project-fields">' . $projectFields . '</span>'
-            . '<div class="col-md-4">'
+            . '<div class="col-md-3">'
             . '<label class="form-label" for="partenaire_q">Rechercher un partenaire</label>'
             . '<input class="form-control"  id="partenaire_q" name="partenaire_q" value="' . self::e($filters['partenaire_q'] ?? '') . '" placeholder="Université ou ville"></div>'
             . '<div class="col-md-3">'
             . '<label class="form-label" for="partenaire_continent">Continent</label>'
-            . '<select class="form-select"  id="partenaire_continent" name="partenaire_continent">' . $continentOptions . '</select></div>' . $this->select('partenaire_pays', 'Pays', $this->context['pays'], 'code_iso3', 'nom', $filters['partenaire_pays']) . '<div class="col-md-2 d-flex align-items-end">'
-            . '<button class="btn tdw-btn-primary w-100">Filtrer</button></div></form>';
-        $partners = '<div class="row g-3 my-3">'
-            . '<div class="col-md-4">'
-            . '<div class="tdw-kpi-box">'
-            . '<div class="tdw-kpi-value">' . (int) ($stats['total'] ?? 0) . '</div>'
-            . '<div class="tdw-kpi-label">Partenaires actifs</div></div></div>'
-            . '<div class="col-md-4">'
-            . '<div class="tdw-kpi-box">'
-            . '<div class="tdw-kpi-value">' . (int) ($stats['pays'] ?? 0) . '</div>'
-            . '<div class="tdw-kpi-label">Pays représentés</div></div></div>'
-            . '<div class="col-md-4">'
-            . '<div class="tdw-kpi-box">'
-            . '<div class="tdw-kpi-value">' . (int) ($stats['projets'] ?? 0) . '</div>'
-            . '<div class="tdw-kpi-label">Projets liés</div></div></div></div>'
-            . '<div id="reseau" class="tdw-panel p-4 mb-4">'
+            . '<select class="form-select"  id="partenaire_continent" name="partenaire_continent">' . $continentOptions . '</select></div>' . $this->select('partenaire_pays', 'Pays', $this->context['pays'], 'code_iso3', 'nom', $filters['partenaire_pays'])
+            . $this->select('partenaire_etablissement', 'Établissement', $this->context['etablissements'], 'id_etablissement', 'sigle', $filters['partenaire_etablissement'])
+            . $this->select('partenaire_programme', 'Programme', $this->context['programmes'], 'id_programme', 'nom', $filters['partenaire_programme'])
+            . '<label class="col-md-3"><span class="form-label d-block">Année</span><input name="partenaire_annee" class="form-control" pattern="[0-9]{4}" inputmode="numeric" maxlength="4" value="'
+            . self::e($filters['partenaire_annee']) . '"></label><div class="col d-flex align-items-end gap-2">'
+            . '<button class="btn tdw-btn-primary">Filtrer</button>'
+            . GestionView::bouton(self::url('consultation', 'index', array_filter($filters,
+                static fn ($cle) => !str_starts_with($cle, 'partenaire_'), ARRAY_FILTER_USE_KEY)) . '#reseau', 'Réinitialiser')
+            . '</div>' . $this->periode('partenaire_') . '</form>';
+        $partners = '<div id="reseau" class="tdw-panel p-4 my-4">'
             . '<div class="tdw-heading"><h2 class="h5">Partenaires internationaux</h2>'
-            . '<a class="btn tdw-btn-outline" href="' . self::e(self::url('carte')) . '">Voir la carte mondiale</a></div>' . $partnerFilter . $this->partnerTable() . '</div>';
+            . GestionView::bouton(self::url('carte'), 'Voir la carte mondiale') . '</div>' . $partnerFilter
+            . '<div class="d-flex flex-wrap gap-3 mb-3">'
+            . '<span>Partenaires · <strong>' . (int) $stats['total'] . '</strong></span>'
+            . '<span>Pays · <strong>' . (int) $stats['pays'] . '</strong></span>'
+            . '<span>Projets liés · <strong>' . (int) $stats['projets'] . '</strong></span></div>'
+            . $this->partnerTable() . '</div>';
         $body = '<section class="container tdw-section">'
-            . '<div class="tdw-heading"><h1>Consultation nationale</h1>'
-            . '<a class="btn tdw-btn-outline mb-3" href="#reseau">Partenaires internationaux</a></div>' . $form . '<div class="tdw-panel p-4">'
+            . EnteteEspaceView::render('Consultation nationale', '<a class="btn tdw-btn-outline" href="#reseau">Partenaires internationaux</a>')
+            . $form . '<div class="tdw-panel p-4">'
             . '<div class="d-flex justify-content-between align-items-center mb-3">'
             . '<h2 class="h5 mb-0">Projets et appels</h2><span id="consultation-count" role="status" class="small text-muted">' . count($this->context['projets'] ?? []) . (count($this->context['projets']) === 1 ? ' résultat' : ' résultats') . '</span></div>'
             . '<div id="consultation-table">' . $this->renderTableOnly() . '</div></div>' . $partners . '</section>';
         $this->context['rubrique'] = 'consultation';
         (new EspaceLayoutView($this->context))->render('Consultation nationale', $body);
+    }
+
+    private function periode(string $prefixe): string
+    {
+        $du = $this->context['filters'][$prefixe . 'du'];
+        $au = $this->context['filters'][$prefixe . 'au'];
+        $ouvert = $du !== '' || $au !== '' ? ' open' : '';
+        return '<details class="col-12 mt-3"' . $ouvert . '><summary>Période précise</summary>'
+            . '<p class="small text-muted my-2">Date de soumission ou, avant le dépôt, date de déclaration.</p>'
+            . '<div class="row g-2"><label class="col-sm-5">Du<input type="date" class="form-control" name="'
+            . $prefixe . 'du" value="' . self::e($du) . '"></label>'
+            . '<label class="col-sm-5">Au<input type="date" class="form-control" name="'
+            . $prefixe . 'au" value="' . self::e($au) . '"></label></div></details>';
     }
 
     public function renderTableOnly(): string
@@ -95,6 +107,13 @@ class ConsultationView extends View
 
     private function partnerTable(): string
     {
+        $rows = $this->context['partenaires'];
+        foreach ($rows as $i => $partenaire) {
+            $url = self::url('carte', 'index', ['pays' => $partenaire['code_iso3'], 'partenaire' => $partenaire['id_partenaire'],
+                'reseau' => array_filter($this->context['filters']) ?: ['q' => '']]);
+            $rows[$i]['action'] = '<a class="btn btn-sm tdw-btn-outline" href="' . self::e($url)
+                . '" aria-label="Détails de ' . self::e($partenaire['nom']) . '">Détails</a>';
+        }
         return (new TableView('partenaires', [
             ['key' => 'nom', 'label' => 'Partenaire'],
             ['key' => 'pays_nom', 'label' => 'Pays'],
@@ -102,12 +121,14 @@ class ConsultationView extends View
             ['key' => 'projets_count', 'label' => 'Projets'],
             ['key' => 'soumis_count', 'label' => 'Soumis'],
             ['key' => 'acceptes_count', 'label' => 'Acceptés'],
-        ], $this->context['partenaires'], false, 'Aucun partenaire trouvé. Modifiez les filtres.'))->render();
+            ['key' => 'action', 'label' => 'Action', 'is_safe_html' => true, 'sortable' => false],
+        ], $rows, false, 'Aucun partenaire trouvé. Modifiez les filtres.'))->render();
     }
 
     private function select(string $name, string $label, array $rows, string $idKey, string $labelKey, string $selected): string
     {
-        $html = '<div class="col-md-3 col-lg-2"><label class="form-label" for="' . self::e($name) . '">' . self::e($label) . '</label><select class="form-select" id="' . self::e($name) . '" name="' . self::e($name) . '"><option value="">Tous</option>';
+        $largeur = str_starts_with($name, 'partenaire_') ? 'col-md-3' : 'col-md-3 col-lg-2';
+        $html = '<div class="' . $largeur . '"><label class="form-label" for="' . self::e($name) . '">' . self::e($label) . '</label><select class="form-select" id="' . self::e($name) . '" name="' . self::e($name) . '"><option value="">Tous</option>';
         foreach ($rows as $row) { $html .= '<option value="' . self::e($row[$idKey]) . '"' . ((string) $row[$idKey] === $selected ? ' selected' : '') . '>' . self::e($row[$labelKey]) . '</option>'; }
         return $html . '</select></div>';
     }

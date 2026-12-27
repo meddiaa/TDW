@@ -33,8 +33,8 @@ class FooterView extends View
         $html .= '</div>';
 
         $html .= '<div class="col-md-5 text-md-end">';
-        $html .= '<p class="small mb-1">Contact national : <a href="mailto:' . $email . '">' . $email . '</a></p>';
-        $html .= '<p class="small mb-0">Standard : <span class="tdw-tabular">' . $tel . '</span> · Algérie (' . $annee . ')</p>';
+        $html .= '<p class="small mb-1">' . self::e($this->parametres['lib_contact']) . ' : <a href="mailto:' . $email . '">' . $email . '</a></p>';
+        $html .= '<p class="small mb-0">' . self::e($this->parametres['lib_standard']) . ' : <span class="tdw-tabular">' . $tel . '</span> · ' . self::e($this->parametres['lib_pays']) . ' (' . $annee . ')</p>';
         $html .= '</div>';
 
         $html .= '</div>';

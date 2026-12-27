@@ -173,19 +173,29 @@ $(document).ready(function () {
         $('#besoin_description').prop('required', !!this.value).parent().toggleClass('d-none', !this.value);
     }).trigger('change');
     $('#decision').on('change', function () {
-        $('#motif_refus').prop('required', this.value === 'refus').prop('disabled', this.value !== 'refus')
-            .parent().toggleClass('d-none', this.value !== 'refus');
+        var refus = this.value === 'refus';
+        $(this.form).find('#motif_refus, [name=id_cause]').prop('required', refus).prop('disabled', !refus);
+        $('#motif_refus').parent().toggleClass('d-none', !refus);
     }).trigger('change');
 
-    // --- 4. Indication dynamique du caractère facultatif du budget (ex. Mobilité ECM) ---
-    $(document).on('change', '#select_id_nature', function () {
-        var budgetRequis = $(this).find('option:selected').attr('data-budget-requis');
-        if (budgetRequis === '0') {
-            $('#hint-budget-nature').text('Budget facultatif pour la nature sélectionnée (ex. Mobilité / ECM).');
-        } else {
-            $('#hint-budget-nature').text('Saisir une estimation prévisionnelle (montants définitifs discutés hors plateforme).');
-        }
-    });
+    function actualiserFinancement() {
+        var portee = $('#id_portee').val();
+        $('#id_programme option[data-portee]').each(function () {
+            this.hidden = this.dataset.portee !== portee;
+            if (this.hidden && this.selected) $('#id_programme').val('');
+        });
+        var programme = $('#id_programme').val();
+        $('#id_appel option[data-programme]').each(function () {
+            this.hidden = this.dataset.programme !== programme;
+            if (this.hidden && this.selected) $('#id_appel').val('');
+        });
+        var facultatif = $('[name=id_nature] option:selected, #id_programme option:selected').is('[data-budget-requis="0"]');
+        $('#hint-budget-nature').text(facultatif ? 'Budget facultatif.' : 'Budget estimé requis au dépôt.');
+    }
+    if ($('#budget_estime').length) {
+        $('#id_portee, #id_programme, [name=id_nature]').on('change', actualiserFinancement);
+        actualiserFinancement();
+    }
 
     // --- 5. Actualisation Ajax du tableau des projets/équipes sans recharger la page (Objectif 8) ---
     $(document).on('click', '#btn-ajax-refresh-equipes', function (e) {
@@ -234,8 +244,8 @@ $(document).ready(function () {
                 $('#consultation-table').html(resp.data.html);
                 $('#consultation-count').text(resp.data.count + (resp.data.count === 1 ? ' résultat' : ' résultats'));
             }
-        }).fail(function () {
-            $('#consultation-count').text('Erreur lors de la recherche');
+        }).fail(function (xhr) {
+            $('#consultation-count').text((xhr.responseJSON && xhr.responseJSON.message) || 'Erreur lors de la recherche');
         }).always(function () {
             $button.prop('disabled', false).text('Filtrer');
         });
@@ -251,10 +261,26 @@ $(document).ready(function () {
     });
 
     var $menu = $('.tdw-menu-toggle');
+    var $rubriques = $('.espace-toggle').prop('hidden', false);
+    var panneau = document.querySelector('.espace-menu');
+    if (panneau && window.ResizeObserver) {
+        // Le logo et les libellés configurables peuvent modifier la hauteur du bandeau.
+        var bandeau = document.querySelector('.tdw-navbar-sticky');
+        function ajusterMenu() {
+            var haut = bandeau.getBoundingClientRect().height;
+            var tient = haut + panneau.offsetHeight <= window.innerHeight;
+            panneau.style.setProperty('--hauteur-bandeau', tient ? haut + 'px' : 'auto');
+        }
+        var dimensions = new ResizeObserver(ajusterMenu);
+        dimensions.observe(bandeau);
+        dimensions.observe(panneau);
+        $(window).on('resize', ajusterMenu);
+    }
     function fermerMenu() {
         $menu.attr('aria-expanded', 'false');
     }
     $menu.on('click', function () {
+        $rubriques.attr('aria-expanded', 'false');
         $menu.attr('aria-expanded', $menu.attr('aria-expanded') !== 'true' ? 'true' : 'false');
     });
     $('#navigation a').on('click', fermerMenu);
@@ -262,6 +288,8 @@ $(document).ready(function () {
         if (event.key === 'Escape' && $menu.attr('aria-expanded') === 'true') {
             fermerMenu();
             $menu.trigger('focus');
+        } else if (event.key === 'Escape' && $rubriques.is(':visible') && $rubriques.attr('aria-expanded') === 'true') {
+            $rubriques.attr('aria-expanded', 'false').trigger('focus');
         }
     });
     $('form').on('submit', function (event) {
@@ -271,7 +299,8 @@ $(document).ready(function () {
         }
     });
     $('[data-imprimer]').on('click', function () { window.print(); });
-    $('.espace-toggle').prop('hidden', false).on('click', function () {
+    $rubriques.on('click', function () {
+        fermerMenu();
         var open = this.getAttribute('aria-expanded') === 'true';
         this.setAttribute('aria-expanded', String(!open));
     });

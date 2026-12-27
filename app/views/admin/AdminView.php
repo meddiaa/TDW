@@ -16,16 +16,42 @@ class AdminView extends GestionView
         'id_continent' => 'Continent', 'latitude' => 'Latitude', 'longitude' => 'Longitude', 'categorie' => 'Catégorie',
     ];
 
-    private function navigation(string $table, bool $site): string
+    private const REFERENTIELS = [
+        'Établissements et accès' => ['etablissement', 'domaine_email'],
+        'Projets et financement' => ['portee_projet', 'nature_projet', 'programme_financement', 'appel_projet'],
+        'Territoires' => ['region', 'wilaya', 'continent', 'pays'],
+        'Accompagnement' => ['cause_echec', 'type_besoin'],
+    ];
+
+    private function lienSection(string $cle, string $table): string
+    {
+        $url = self::url('admin', 'gestion', ['section' => $cle]);
+        $actif = $cle === $table ? ' aria-current="page"' : '';
+        return '<a href="' . self::e($url) . '"' . $actif . '>' . self::e(AdminModel::SECTIONS[$cle][0]) . '</a>';
+    }
+
+    private function publications(string $table): string
     {
         $html = '<nav class="espace-tabs" aria-label="Paramètres">';
-        if ($site) $html .= '<a href="' . self::e(self::url('admin')) . '"' . (!$table ? ' aria-current="page"' : '') . '>Identité du site</a>';
-        foreach (AdminModel::SECTIONS as $cle => $section) {
-            if (in_array($cle, AdminModel::PUBLICATIONS, true) !== $site) continue;
-            $url = self::url('admin', 'gestion', ['section' => $cle]);
-            $html .= '<a href="' . self::e($url) . '"' . ($cle === $table ? ' aria-current="page"' : '') . '>' . self::e($section[0]) . '</a>';
+        $html .= '<a href="' . self::e(self::url('admin')) . '"' . (!$table ? ' aria-current="page"' : '') . '>Identité du site</a>';
+        foreach (AdminModel::PUBLICATIONS as $cle) {
+            $html .= $this->lienSection($cle, $table);
         }
         return $html . '</nav>';
+    }
+
+    private function referentiels(string $table): string
+    {
+        $html = '<details class="gestion-referentiels"><summary>Changer de référentiel</summary>'
+            . '<nav aria-label="Référentiels">';
+        foreach (self::REFERENTIELS as $titre => $cles) {
+            $html .= '<div><h2>' . self::e($titre) . '</h2>';
+            foreach ($cles as $cle) {
+                $html .= $this->lienSection($cle, $table);
+            }
+            $html .= '</div>';
+        }
+        return $html . '</nav></details>';
     }
 
     public function site(array $context): void
@@ -34,7 +60,12 @@ class AdminView extends GestionView
             'nom_court' => 'Projets Universitaires DZ', 'texte_pied' => 'Ministère de l’Enseignement Supérieur et de la Recherche Scientifique',
             'couleur_principale' => '#0f2336', 'couleur_action' => '#0b6e4f', 'limite_actualites' => 3, 'logo_site' => '',
         ];
-        $html = $this->navigation('', true) . self::debut(self::url('admin'))
+        $libelles = '';
+        foreach (ContenuModel::LIBELLES as $cle => $defaut) {
+            $label = str_starts_with($cle, 'lib_col_') ? 'Colonne · ' . $defaut : $defaut;
+            $libelles .= self::champ($cle, $label, $p[$cle]);
+        }
+        $html = $this->publications('') . self::debut(self::url('admin'))
             . '<h2>Identité visuelle</h2><div class="gestion-exemple">Aperçu de la navigation <span>Mon espace</span></div>'
             . self::champ('couleur_principale', 'Navigation et titres', $p['couleur_principale'], 'color')
             . self::champ('couleur_action', 'Boutons', $p['couleur_action'], 'color')
@@ -54,6 +85,8 @@ class AdminView extends GestionView
             . self::champ('poster_video_accueil', 'Affiche de la vidéo', $p['poster_video_accueil'], 'image', false)
             . self::champ('video_accueil', 'Vidéo MP4', $p['video_accueil'], 'video', false)
             . '<p class="gestion-large">Images PNG, JPEG ou WebP. Taille maximale de 5 Mo par fichier.</p>'
+            . '<details class="gestion-large"><summary>Libellés de l’accueil, du menu et du tableau</summary>'
+            . '<div class="gestion-form px-0">' . $libelles . '</div></details>'
             . '<h2>Coordonnées et délais</h2>'
             . self::champ('email_contact', 'Courriel de contact', $p['email_contact'], 'email')
             . self::champ('telephone_contact', 'Téléphone', $p['telephone_contact'])
@@ -68,7 +101,7 @@ class AdminView extends GestionView
         [$titre, $cle, $champs, $colonnes] = AdminModel::SECTIONS[$table];
         $site = in_array($table, AdminModel::PUBLICATIONS, true);
         $url = self::url('admin', 'gestion', ['section' => $table]);
-        $html = $this->navigation($table, $site);
+        $html = $site ? $this->publications($table) : $this->referentiels($table);
         if ($id === null) {
             $action = '<a class="btn tdw-btn-primary" href="' . self::e($url . '&id=0') . '">Ajouter</a>';
             $defs = [];

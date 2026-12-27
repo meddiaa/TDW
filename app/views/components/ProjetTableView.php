@@ -25,12 +25,12 @@ class ProjetTableView extends View
                 $info .= ' · Archivé';
             }
             $row = [
-                'projet' => '<a class="tdw-project-link" href="' . $url . '">' . self::e($p['titre'])
-                    . '</a><small>' . $code . ' · ' . self::e($info) . '</small>',
+                'projet' => '<strong>' . self::e($p['titre'])
+                    . '</strong><small>' . $code . ' · ' . self::e($info) . '</small>',
                 'etablissement' => self::e($p['etablissement_sigle']),
                 'date' => FormatHelper::dateFr($p['date_intention']),
                 'statut' => '<span class="' . self::e(FormatHelper::badgeClass($p['couleur_badge'])) . '">' . self::e($p['statut_libelle']) . '</span>',
-                'action' => '<a class="btn btn-sm tdw-btn-outline" aria-label="Ouvrir ' . $code . '" href="' . $url . '">Ouvrir</a>',
+                'action' => '<a class="btn btn-sm tdw-btn-outline" aria-label="Détails du dossier ' . $code . '" href="' . $url . '">Détails</a>',
             ];
             if ($national) {
                 $row['etablissement'] .= '<small>' . self::e($p['region_nom']) . '</small>' . self::e($p['porteur_nom']);
@@ -56,6 +56,8 @@ class ProjetTableView extends View
             'assignation' => 'Aucune idée confidentielle en attente d’assignation.',
             'archives' => 'Vous n’avez aucun dossier archivé.',
             'soumis' => 'Aucune soumission enregistrée.',
+            'clotures' => 'Aucun dossier clos sans dépôt.',
+            'retard' => 'Aucun retour en retard.',
             'preparation' => 'Aucun dossier en préparation.',
             default => 'Aucun dossier à afficher.',
         };

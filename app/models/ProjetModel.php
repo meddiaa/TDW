@@ -51,7 +51,7 @@ class ProjetModel extends Model
              INNER JOIN portee_projet po ON po.id_portee = p.id_portee
              INNER JOIN nature_projet na ON na.id_nature = p.id_nature
              INNER JOIN statut_projet st ON st.id_statut = p.id_statut
-             LEFT JOIN programme_financement pf ON pf.id_programme = p.id_programme
+             LEFT JOIN programme_financement pf ON pf.id_programme = p.id_programme AND (p.est_confidentiel=0 OR p.officiellement_assigne=1)
              WHERE {$whereSql}
              ORDER BY p.id_projet ASC, mp.grade ASC, mp.role_projet ASC, mp.ordre_affichage ASC",
             $params
@@ -77,7 +77,7 @@ class ProjetModel extends Model
             $conditions[] = 'p.id_porteur = :id_porteur';
             $params[':id_porteur'] = (int) $options['id_porteur'];
         }
-        if (!empty($options['id_etablissement'])) {
+        if (array_key_exists('id_etablissement', $options)) {
             $conditions[] = 'p.id_etablissement = :id_etab';
             $params[':id_etab'] = (int) $options['id_etablissement'];
         }
@@ -102,8 +102,8 @@ class ProjetModel extends Model
              INNER JOIN etablissement e ON e.id_etablissement = p.id_etablissement
              INNER JOIN utilisateur u ON u.id_utilisateur = p.id_porteur
              INNER JOIN statut_projet st ON st.id_statut = p.id_statut
-             LEFT JOIN programme_financement pf ON pf.id_programme = p.id_programme
-             LEFT JOIN appel_projet ap ON ap.id_appel = p.id_appel
+             LEFT JOIN programme_financement pf ON pf.id_programme = p.id_programme AND (p.est_confidentiel=0 OR p.officiellement_assigne=1)
+             LEFT JOIN appel_projet ap ON ap.id_appel = p.id_appel AND (p.est_confidentiel=0 OR p.officiellement_assigne=1)
              WHERE " . ($conditions ? implode(' AND ', $conditions) : '1 = 1') . "
              ORDER BY appel_ouvert DESC, p.created_at DESC, p.id_projet DESC",
             $params
@@ -135,18 +135,19 @@ class ProjetModel extends Model
             [':code' => $statutCode]
         );
 
-        $idEtab = !empty($porteur['id_etablissement'])
-            ? (int) $porteur['id_etablissement']
-            : (int) ($data['id_etablissement'] ?? 1);
-
-        $sigleEtab = (string) ($this->fetchScalar(
-            'SELECT sigle FROM etablissement WHERE id_etablissement = :id',
+        // Le verrou du dépôt ne prend effet qu'après l'ajout de ses pièces initiales.
+        $statutInitial = $actionSoumission
+            ? (int) $this->fetchScalar("SELECT id_statut FROM statut_projet WHERE code = 'brouillon'")
+            : $idStatut;
+        $idEtab = (int) ($porteur['id_etablissement'] ?? 0);
+        $sigleEtab = $this->fetchScalar(
+            'SELECT sigle FROM etablissement WHERE id_etablissement = :id AND archived_at IS NULL',
             [':id' => $idEtab]
-        ) ?: 'DZ');
+        );
+        if (!$sigleEtab) throw new InvalidArgumentException('Établissement indisponible.');
 
-        $prochainNumero = ((int) $this->fetchScalar('SELECT COALESCE(MAX(id_projet), 0) + 1 FROM projet'));
-        $codeInterne = sprintf('PRJ-%s-%s-%02d', date('Y'), strtoupper($sigleEtab), $prochainNumero);
-
+        // Le numéro définitif est attribué par MySQL, même en cas de dépôts simultanés.
+        $codeInterne = 'TMP-' . bin2hex(random_bytes(12));
         $this->db->beginTransaction();
 
         try {
@@ -172,7 +173,7 @@ class ProjetModel extends Model
                     ':id_appel' => !empty($data['id_appel']) ? (int) $data['id_appel'] : null,
                     ':id_etab' => $idEtab,
                     ':id_porteur' => (int) $porteur['id_utilisateur'],
-                    ':id_statut' => $idStatut,
+                    ':id_statut' => $statutInitial,
                     ':confidentiel' => $estConfidentiel ? 1 : 0,
                     ':assigne' => $estConfidentiel ? 0 : 1,
                     ':mode_decl' => $modeDeclaration,
@@ -207,7 +208,7 @@ class ProjetModel extends Model
                 $idPartenaire = $this->trouverOuCreerPartenaire(
                     (string) $data['partenaire_nom'],
                     (int) $data['partenaire_id_pays'],
-                    (string) ($data['partenaire_ville'] ?: 'Ville non précisée')
+                    $data['partenaire_ville'], $data['etablissement_associe']
                 );
                 $this->executeStatement(
                     'INSERT INTO projet_partenaire (id_projet, id_partenaire, role_partenaire)
@@ -220,39 +221,19 @@ class ProjetModel extends Model
                 );
             }
 
-            // Enregistrement du besoin d'accompagnement éventuel
-            if (!empty($data['id_type_besoin']) && !empty($data['besoin_description'])) {
-                $this->executeStatement(
-                    'INSERT INTO besoin_accompagnement (id_projet, id_type_besoin, description, priorite)
-                     VALUES (:id_projet, :id_type, :descr, :prio)',
-                    [
-                        ':id_projet' => $idProjet,
-                        ':id_type' => (int) $data['id_type_besoin'],
-                        ':descr' => (string) $data['besoin_description'],
-                        ':prio' => $estConfidentiel ? 'haute' : 'normale',
-                    ]
-                );
+            if (!$estConfidentiel && $data['id_type_besoin'] !== '') {
+                $this->demanderAccompagnement($idProjet, (int) $porteur['id_utilisateur'],
+                    (int) $data['id_type_besoin'], $data['besoin_description'], $data['priorite']);
             }
 
             // Pièce jointe éventuelle
             if ($fichierDocument !== null) {
-                $this->executeStatement(
-                    'INSERT INTO document_projet
-                        (id_projet, nom_original, nom_stocke, chemin, type_document, mime_type, taille_octets, uploaded_by)
-                     VALUES
-                        (:id_projet, :orig, :stocke, :chemin, :type_doc, :mime, :taille, :auteur)',
-                    [
-                        ':id_projet' => $idProjet,
-                        ':orig' => $fichierDocument['nom_original'],
-                        ':stocke' => $fichierDocument['nom_stocke'],
-                        ':chemin' => $fichierDocument['chemin'],
-                        ':type_doc' => 'canevas',
-                        ':mime' => $fichierDocument['mime_type'],
-                        ':taille' => (int) $fichierDocument['taille_octets'],
-                        ':auteur' => (int) $porteur['id_utilisateur'],
-                    ]
-                );
+                (new DocumentModel())->joindre($idProjet, (int) $porteur['id_utilisateur'], $fichierDocument);
             }
+
+            $codeInterne = sprintf('PRJ-%s-%s-%02d', date('Y'), strtoupper(mb_substr($sigleEtab, 0, 20)), $idProjet);
+            $this->executeStatement('UPDATE projet SET code_interne=:code, id_statut=:statut WHERE id_projet=:id',
+                [':code' => $codeInterne, ':statut' => $idStatut, ':id' => $idProjet]);
 
             // Journalisation dans historique_statut
             $commentaireHist = $estConfidentiel
@@ -288,7 +269,7 @@ class ProjetModel extends Model
     /**
      * N'ajoute le partenaire international que s'il n'existe pas encore (comparaison normalisée sous utf8mb4_bin).
      */
-    public function trouverOuCreerPartenaire(string $nom, int $idPays, string $ville): int
+    private function trouverOuCreerPartenaire(string $nom, int $idPays, string $ville, string $associe): int
     {
         $nomPropre = trim($nom);
         $nomNormalise = FormatHelper::normaliserTexte($nomPropre);
@@ -308,13 +289,13 @@ class ProjetModel extends Model
         }
 
         $this->executeStatement(
-            'INSERT INTO partenaire (nom, nom_normalise, id_pays, ville, type_partenaire)
-             VALUES (:nom, :nom_norm, :id_pays, :ville, :type_part)',
+            'INSERT INTO partenaire (nom, nom_normalise, id_pays, ville, etablissement_associe, type_partenaire)
+             VALUES (:nom, :nom_norm, :id_pays, :ville, :associe, :type_part)',
             [
                 ':nom' => $nomPropre,
                 ':nom_norm' => $nomNormalise,
                 ':id_pays' => $idPays,
-                ':ville' => trim($ville) !== '' ? trim($ville) : 'Non précisée',
+                ':ville' => $ville, ':associe' => $associe !== '' ? $associe : null,
                 ':type_part' => 'Université',
             ]
         );
@@ -322,9 +303,16 @@ class ProjetModel extends Model
         return $this->lastInsertId();
     }
 
+    public static function modifiable(array $p, int $porteur): bool
+    {
+        return (int) $p['id_porteur'] === $porteur && !$p['archived_at']
+            && (!$p['est_confidentiel'] || $p['officiellement_assigne'])
+            && ((int) $p['ordre_pipeline'] < 4 || $p['statut_code'] === 'revision_demandee');
+    }
+
     public static function echeance(array $projet, int $jours): ?DateTimeImmutable
     {
-        if ($projet['archived_at'] || !in_array($projet['statut_code'], ['soumis', 'evaluation', 'revision_demandee'], true)) {
+        if ($projet['archived_at'] || !in_array($projet['statut_code'], ['soumis', 'evaluation'], true)) {
             return null;
         }
         $base = $projet['date_decision_attendue'] ?: $projet['date_soumission'];
@@ -337,6 +325,7 @@ class ProjetModel extends Model
         $params = [':id_projet' => $idProjet];
         $role = (string) ($user['role_code'] ?? '');
 
+        if ($role !== 'porteur') $conditions[] = 'p.archived_at IS NULL';
         if ($role === 'porteur') {
             $conditions[] = 'p.id_porteur = :id_porteur';
             $params[':id_porteur'] = (int) $user['id_utilisateur'];
@@ -361,8 +350,8 @@ class ProjetModel extends Model
              INNER JOIN etablissement e ON e.id_etablissement = p.id_etablissement
              INNER JOIN utilisateur u ON u.id_utilisateur = p.id_porteur
              INNER JOIN statut_projet st ON st.id_statut = p.id_statut
-             LEFT JOIN programme_financement pf ON pf.id_programme = p.id_programme
-             LEFT JOIN appel_projet ap ON ap.id_appel = p.id_appel
+             LEFT JOIN programme_financement pf ON pf.id_programme = p.id_programme AND (p.est_confidentiel=0 OR p.officiellement_assigne=1)
+             LEFT JOIN appel_projet ap ON ap.id_appel = p.id_appel AND (p.est_confidentiel=0 OR p.officiellement_assigne=1)
              WHERE ' . implode(' AND ', $conditions) . '
              LIMIT 1',
             $params
@@ -430,7 +419,7 @@ class ProjetModel extends Model
     public function listerPartenairesProjet(int $idProjet): array
     {
         return $this->fetchAll(
-            'SELECT p.id_partenaire, p.nom, p.ville, p.type_partenaire,
+            'SELECT p.id_partenaire, p.nom, p.ville, p.etablissement_associe, p.type_partenaire,
                     pp.role_partenaire, pa.nom AS pays_nom, c.nom AS continent_nom
              FROM projet_partenaire pp
              INNER JOIN partenaire p ON p.id_partenaire = pp.id_partenaire
@@ -442,7 +431,7 @@ class ProjetModel extends Model
         );
     }
 
-    public function ajouterPartenaireAuProjet(int $idProjet, int $idPorteur, string $nom, int $idPays, string $ville, string $role): bool
+    public function ajouterPartenaireAuProjet(int $idProjet, int $idPorteur, string $nom, int $idPays, string $ville, string $role, string $associe): bool
     {
         $projet = $this->fetchOne(
             'SELECT p.id_projet, st.ordre_pipeline, st.code FROM projet p
@@ -454,7 +443,7 @@ class ProjetModel extends Model
         if ($projet === null || ((int) $projet['ordre_pipeline'] >= 4 && $projet['code'] !== 'revision_demandee')) {
             return false;
         }
-        $idPartenaire = $this->trouverOuCreerPartenaire($nom, $idPays, $ville);
+        $idPartenaire = $this->trouverOuCreerPartenaire($nom, $idPays, $ville, $associe);
         $this->executeStatement(
             'INSERT INTO projet_partenaire (id_projet, id_partenaire, role_partenaire)
              VALUES (:projet, :partenaire, :role)
@@ -463,6 +452,34 @@ class ProjetModel extends Model
                 ':role_maj' => $role ?: 'Partenaire scientifique']
         );
         return true;
+    }
+
+    public function demanderAccompagnement(int $id, int $porteur, int $type, string $description, string $priorite): void
+    {
+        if (trim($description) === '' || mb_strlen($description) > 3000 || !in_array($priorite, ['normale', 'haute'], true)) {
+            throw new InvalidArgumentException('Précisez le besoin en 3 000 caractères maximum et sa priorité.');
+        }
+        $ok = $this->executeStatement("INSERT INTO besoin_accompagnement (id_projet, id_type_besoin, description, priorite)
+            SELECT p.id_projet, t.id_type_besoin, :description, :priorite
+            FROM projet p JOIN type_besoin t ON t.id_type_besoin=:type
+            JOIN statut_projet s ON s.id_statut=p.id_statut
+            WHERE p.id_projet=:id AND p.id_porteur=:porteur AND p.archived_at IS NULL
+              AND (p.est_confidentiel=0 OR p.officiellement_assigne=1)
+              AND (s.ordre_pipeline < 4 OR s.code='revision_demandee')",
+            [':description' => $description, ':priorite' => $priorite, ':id' => $id, ':porteur' => $porteur, ':type' => $type]);
+        if ($ok !== 1) throw new InvalidArgumentException('Dossier ou type de besoin indisponible.');
+    }
+
+    public function besoins(int $id): array
+    {
+        return $this->fetchAll('SELECT t.libelle, b.description, b.priorite FROM besoin_accompagnement b
+            JOIN type_besoin t ON t.id_type_besoin = b.id_type_besoin WHERE b.id_projet = :id', [':id' => $id]);
+    }
+
+    public function motifs(int $id): array
+    {
+        return $this->fetchAll('SELECT c.libelle, pc.type_echec FROM projet_cause_echec pc
+            JOIN cause_echec c ON c.id_cause = pc.id_cause WHERE pc.id_projet = :id', [':id' => $id]);
     }
 
     public function listerRetoursExternes(int $idProjet): array
@@ -488,18 +505,19 @@ class ProjetModel extends Model
         return $this->executeStatement($sql, $params) === 1;
     }
 
-    public function changerStatut(int $idProjet, int $idAuteur, string $nouveauCode, string $commentaire): bool
+    public function changerStatut(int $idProjet, int $idAuteur, string $nouveauCode, string $commentaire, int $cause, string $issue): bool
     {
         $transitions = [
             'intention' => ['brouillon', 'abandonne'],
             'brouillon' => ['preparation', 'abandonne'],
             'preparation' => ['soumis', 'abandonne'],
+            'soumis' => ['evaluation'],
             'revision_demandee' => ['preparation'],
         ];
         $this->db->beginTransaction();
         try {
             $projet = $this->fetchOne(
-                'SELECT p.id_statut, st.code AS ancien_code
+                'SELECT p.*, st.code AS ancien_code
                  FROM projet p INNER JOIN statut_projet st ON st.id_statut = p.id_statut
                  WHERE p.id_projet = :id AND p.id_porteur = :auteur AND p.archived_at IS NULL
                    AND (p.est_confidentiel = 0 OR p.officiellement_assigne = 1) FOR UPDATE',
@@ -509,16 +527,31 @@ class ProjetModel extends Model
                 $this->db->rollBack();
                 return false;
             }
+            if ($nouveauCode === 'abandonne') {
+                if ($projet['date_soumission'] || !in_array($issue, ['abandon', 'non_soumission'], true)
+                    || !$this->ajouterCause($idProjet, $cause, $issue, $commentaire)) {
+                    $this->db->rollBack();
+                    return false;
+                }
+            }
+            if ($nouveauCode === 'soumis' && (new ReferentielModel())->erreurProjet($projet, true)) {
+                $this->db->rollBack();
+                return false;
+            }
             $idNouveau = (int) $this->fetchScalar(
                 'SELECT id_statut FROM statut_projet WHERE code = :code LIMIT 1',
                 [':code' => $nouveauCode]
             );
-            $soumis = $nouveauCode === 'soumis' ? date('Y-m-d') : null;
+            // Les retours des dépôts précédents restent dans l’historique.
+            $dates = '';
+            if ($nouveauCode === 'soumis') {
+                $dates = ', date_soumission = CURRENT_DATE, date_decision = NULL,
+                    date_decision_attendue = CASE WHEN date_decision_attendue >= CURRENT_DATE
+                        THEN date_decision_attendue ELSE NULL END';
+            }
             $this->executeStatement(
-                'UPDATE projet SET id_statut = :id_statut,
-                        date_soumission = COALESCE(:date_soumission, date_soumission)
-                 WHERE id_projet = :id_projet',
-                [':id_statut' => $idNouveau, ':date_soumission' => $soumis, ':id_projet' => $idProjet]
+                'UPDATE projet SET id_statut = :id_statut' . $dates . ' WHERE id_projet = :id_projet',
+                [':id_statut' => $idNouveau, ':id_projet' => $idProjet]
             );
             $this->executeStatement(
                 'INSERT INTO historique_statut
@@ -582,6 +615,16 @@ class ProjetModel extends Model
         ) === 1;
     }
 
+    private function ajouterCause(int $projet, int $cause, string $type, string $motif): bool
+    {
+        return $this->executeStatement("INSERT INTO projet_cause_echec
+            (id_projet, id_cause, type_echec, precision_motif)
+            SELECT :projet, id_cause, :type, :motif FROM cause_echec
+            WHERE id_cause=:cause AND categorie IN (:categorie, 'les_deux')",
+            [':projet' => $projet, ':type' => $type, ':motif' => $motif, ':cause' => $cause,
+             ':categorie' => $type === 'refus' ? 'refus' : 'non_soumission']) === 1;
+    }
+
     public function enregistrerRetour(
         int $idProjet,
         int $idAuteur,
@@ -591,7 +634,8 @@ class ProjetModel extends Model
         string $motif,
         string $commentaires,
         string $recommandations,
-        bool $relaisGestionnaire
+        bool $relaisGestionnaire,
+        int $cause
     ): bool {
         if (!in_array($decision, ['acceptation', 'revision', 'refus'], true)) {
             return false;
@@ -601,10 +645,14 @@ class ProjetModel extends Model
         try {
             $projet = $this->fetchOne(
                 'SELECT p.id_statut FROM projet p INNER JOIN statut_projet s ON s.id_statut = p.id_statut
-                 WHERE p.id_projet = :projet AND p.archived_at IS NULL AND s.code IN (\'soumis\', \'evaluation\', \'revision_demandee\') FOR UPDATE',
+                 WHERE p.id_projet = :projet AND p.archived_at IS NULL AND s.code IN (\'soumis\', \'evaluation\') FOR UPDATE',
                 [':projet' => $idProjet]
             );
             if ($projet === null) {
+                $this->db->rollBack();
+                return false;
+            }
+            if ($decision === 'refus' && !$this->ajouterCause($idProjet, $cause, 'refus', $motif)) {
                 $this->db->rollBack();
                 return false;
             }
