@@ -74,8 +74,9 @@ class TableView extends View
                 $label = self::e($col['label'] ?? '');
                 $html .= '<th>';
                 if ($searchable) {
+                    $indication = $colIdx === 0 ? 'Filtrer ' . $label . '…' : 'Filtrer…';
                     $html .= '<input type="search" class="tdw-col-search" data-col-index="' . (int) $colIdx . '" ';
-                    $html .= 'placeholder="Filtrer ' . $label . '..." aria-label="Filtrer la colonne ' . $label . '" />';
+                    $html .= 'placeholder="' . $indication . '" aria-label="Filtrer la colonne ' . $label . '" />';
                 }
                 $html .= '</th>';
             }
@@ -104,9 +105,13 @@ class TableView extends View
                         : self::e($rawVal);
 
                     $attrs = ' data-label="' . self::e($col['label']) . '"';
+                    // Après un rowspan, la première cellule HTML peut appartenir à la colonne suivante.
+                    $classes = $colIdx === 0 ? 'tdw-first-column' : '';
                     if ($span > 1) {
-                        $attrs .= ' rowspan="' . (int) $span . '" class="tdw-merged-cell"';
+                        $attrs .= ' rowspan="' . (int) $span . '"';
+                        $classes .= ' tdw-merged-cell';
                     }
+                    if ($classes !== '') $attrs .= ' class="' . trim($classes) . '"';
 
                     $html .= '<td' . $attrs . '>' . $cellContent . '</td>';
                 }

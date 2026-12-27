@@ -164,24 +164,6 @@ ul.tdw-sous-menu li a:focus {
     color: #FFFFFF;
 }
 
-.tdw-outbox-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.82rem;
-    color: #FCE9B5;
-    border: 1px solid #6E5820;
-    background-color: rgba(184, 134, 11, 0.16);
-    padding: 0.28rem 0.6rem;
-    border-radius: 4px;
-    text-decoration: none;
-}
-
-.tdw-outbox-pill:hover {
-    background-color: rgba(184, 134, 11, 0.3);
-    color: #FFFFFF;
-}
-
 /* --- 2. Diaporama CSS de 4 images (Objectif 4) ---
    - Largeur de la page avec une marge de 5 % sur les côtés (width: 90%; margin: 0 5%)
    - Images séparées par un vide de couleur noire de 2 % (background: #000; margin-right: 2%)

@@ -45,8 +45,8 @@ class GestionView extends View
     {
         $context['gestion'] = true;
         $context['rubrique'] = $rubrique;
-        $html = '<section class="container tdw-section gestion"><div class="tdw-heading"><h1>' . self::e($titre)
-            . '</h1>' . ($action ?: self::bouton(Auth::dashboardUrl(), 'Retour à mon espace')) . '</div>' . $contenu . '</section>';
+        $entete = $action ? EnteteEspaceView::render($titre, $action) : EnteteEspaceView::avecRetour($titre);
+        $html = '<section class="container tdw-section gestion">' . $entete . $contenu . '</section>';
         (new EspaceLayoutView($context))->render($titre, $html);
     }
 

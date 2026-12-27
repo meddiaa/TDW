@@ -16,6 +16,16 @@
 .gestion td .btn { font-size: .85rem; padding: .38rem .6rem; }
 .gestion-exemple { background: var(--ink-primary); color: white; justify-content: space-between; padding: .75rem 1rem; }
 .gestion-exemple span { background: var(--civic-emerald); padding: .45rem .8rem; border-radius: 4px; }
+.gestion-referentiels { margin: -.6rem 0 1rem; border-bottom: 1px solid var(--border-rule); }
+.gestion-referentiels summary { width: fit-content; padding: .65rem 0; color: var(--civic-emerald-dark); font-weight: 600; }
+.gestion-referentiels nav {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem,100%),1fr));
+    gap: 1rem; padding: 1rem; background: var(--surface-card); border-top: 1px solid var(--border-rule);
+}
+.gestion-referentiels h2 { font-size: .94rem; font-weight: 650; margin: 0 0 .45rem; }
+.gestion-referentiels a { display: block; padding: .55rem .65rem; color: var(--ink-primary); text-decoration: none; border-left: 2px solid var(--border-rule); }
+.gestion-referentiels a:hover { text-decoration: underline; }
+.gestion-referentiels a[aria-current] { background: var(--civic-emerald-soft); border-color: var(--civic-emerald); font-weight: 600; }
 .gestion .espace-tabs { gap: .2rem 1.1rem; }
 .gestion .tdw-table { min-width: 40rem; }
 #comptes td:first-child { max-width: 19rem; }
@@ -34,7 +44,7 @@
     #comptes { display: block; min-width: 0; }
     #comptes thead { display: none; }
     #comptes tbody { display: block; }
-    #comptes tbody tr { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .6rem; padding: .9rem; border-bottom: 1px dotted var(--ink-muted); }
+    #comptes tbody tr { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .6rem; padding: .9rem; }
     #comptes tbody td { border: none; padding: 0; background: transparent; min-width: 0; max-width: none; }
     #comptes tbody td:first-child, #comptes tbody td:last-child { grid-column: 1/-1; }
     #comptes .gestion-actions { gap: .3rem; }
@@ -44,8 +54,9 @@
 @media (max-width: 767px) {
     #gestion-liste { display: block; min-width: 0; }
     #gestion-liste tbody, #gestion-liste tbody tr, #gestion-liste thead:has(.tdw-filter-row), #gestion-liste .tdw-filter-row, #gestion-liste .tdw-filter-row th:first-child { display: block; }
+    #gestion-liste .tdw-filter-row th:first-child { padding: .75rem; }
     #gestion-liste thead tr:first-child, #gestion-liste thead:not(:has(.tdw-filter-row)), #gestion-liste .tdw-filter-row th:not(:first-child) { display: none; }
-    #gestion-liste tbody tr { padding: .9rem; border-bottom: 1px dotted var(--ink-muted); }
+    #gestion-liste tbody tr { padding: .9rem; }
     #gestion-liste tbody td { display: block; border: 0; padding: .2rem 0; background: transparent; overflow-wrap: anywhere; }
     #gestion-liste td:not(:first-child,:last-child)::before { content: attr(data-label) ' · '; color: var(--ink-muted); }
     #gestion-liste td:last-child { margin-top: .45rem; }

@@ -13,9 +13,8 @@ class StatistiqueView extends View
         $titres = ['suivi' => 'Tableau de bord national', 'comparaison' => 'Répartition des projets et partenaires',
             'analyse' => 'Échecs et accompagnement'];
         $titre = $titres[$this->vue];
-        $html = '<section class="container tdw-section bilan"><div class="tdw-heading">'
-            . '<h1>' . $titre . '</h1><a class="btn tdw-btn-outline" href="'
-            . self::e(self::url('espace')) . '">Retour à mon espace</a></div>'
+        $html = '<section class="container tdw-section bilan">'
+            . EnteteEspaceView::avecRetour($titre)
             . $this->formulaire() . '<p id="etat-bilan" role="status"></p>'
             . '<div id="resultats-bilan">' . $this->resultats($data) . '</div></section>';
         (new EspaceLayoutView($context))->render($titre, $html);
@@ -23,21 +22,32 @@ class StatistiqueView extends View
 
     private function formulaire(): string
     {
-        $html = '<form id="filtres-bilan" method="get" data-url="' . self::e(self::url('statistique', 'ajax')) . '">'
+        $html = '<button class="bilan-toggle btn tdw-btn-outline" aria-controls="filtres-bilan" aria-expanded="false" hidden>Filtres</button>'
+            . '<form id="filtres-bilan" method="get" data-url="' . self::e(self::url('statistique', 'ajax')) . '">'
             . '<input type="hidden" name="c" value="statistique"><input type="hidden" name="a" value="index">'
             . '<input type="hidden" name="vue" value="' . self::e($this->vue) . '">';
         $labels = ['annee' => 'Année de déclaration', 'region' => 'Région', 'etablissement' => 'Établissement', 'programme' => 'Programme'];
+        $options = $this->optionsFiltres();
         foreach ($labels as $key => $label) {
-            $tous = in_array($key, ['annee', 'region'], true) ? 'Toutes' : 'Tous';
-            $html .= '<label>' . $label . '<select name="' . $key . '" class="form-select"><option value="">' . $tous . '</option>';
-            foreach ($this->options[$key] as $id => $nom) {
-                $selected = (string) $id === $this->filtres[$key] ? ' selected' : '';
-                $html .= '<option value="' . self::e($id) . '"' . $selected . '>' . self::e($nom) . '</option>';
-            }
-            $html .= '</select></label>';
+            $html .= '<label>' . $label . '<select name="' . $key . '" class="form-select">'
+                . $options[$key] . '</select></label>';
         }
         return $html . '<button class="btn tdw-btn-primary">Filtrer</button><a class="btn tdw-btn-outline" href="'
             . self::e(self::url('statistique', 'index', ['vue' => $this->vue])) . '">Réinitialiser</a></form>';
+    }
+
+    public function optionsFiltres(): array
+    {
+        $options = [];
+        foreach ($this->options as $key => $liste) {
+            $tous = in_array($key, ['annee', 'region'], true) ? 'Toutes' : 'Tous';
+            $options[$key] = '<option value="">' . $tous . '</option>';
+            foreach ($liste as $id => $nom) {
+                $selected = (string) $id === $this->filtres[$key] ? ' selected' : '';
+                $options[$key] .= '<option value="' . self::e($id) . '"' . $selected . '>' . self::e($nom) . '</option>';
+            }
+        }
+        return $options;
     }
 
     public function resultats(array $data): string
@@ -46,27 +56,65 @@ class StatistiqueView extends View
         if (!$n['total']) {
             return '<p class="tdw-panel p-4">Aucun dossier pour cette sélection. Modifiez ou réinitialisez les filtres.</p>';
         }
-        if ($this->vue === 'analyse') {
-            return $this->analyse($data) . $this->retours($data['retours']);
-        }
         if ($this->vue === 'suivi') {
             return $this->suivi($data, $n);
         }
-        $cols = ['total' => 'Dossiers', 'soumis' => 'Soumis', 'acceptes' => 'Acceptés', 'refuses' => 'Refusés', 'abandons' => 'Abandons'];
-        $html = '<label class="bilan-mesure" hidden>Indicateur des projets<select class="form-select">';
+        if ($this->vue === 'analyse') {
+            return $this->analyse($data, $n);
+        }
+        return $this->repartitions($data, $n);
+    }
+
+    private function synthese(array $chiffres): string
+    {
+        $html = '<dl class="bilan-resume">';
+        foreach ($chiffres as $libelle => $nombre) {
+            $html .= '<div><dt>' . self::e($libelle) . '</dt><dd>' . (int) $nombre . '</dd></div>';
+        }
+        return $html . '</dl>';
+    }
+
+    // Sans JavaScript, toutes les sections restent lisibles dans l’ordre du document.
+    private function onglets(array $sections, string $outil = ''): string
+    {
+        $menu = '<div class="bilan-onglets" role="tablist" aria-label="Détail des statistiques" hidden>';
+        $panneaux = '';
+        foreach ($sections as $cle => [$titre, $contenu]) {
+            $id = self::e($cle);
+            $menu .= '<button type="button" id="onglet-' . $id . '" role="tab" data-bs-toggle="tab"'
+                . ' data-bs-target="#panneau-' . $id . '" aria-controls="panneau-' . $id . '">' . self::e($titre) . '</button>';
+            $panneaux .= '<div class="bilan-panneau" id="panneau-' . $id . '">' . $contenu . '</div>';
+        }
+        return '<div class="bilan-outils">' . $menu . '</div>' . $outil . '</div>'
+            . '<div class="tab-content">' . $panneaux . '</div>';
+    }
+
+    private function repartitions(array $data, array $n): string
+    {
+        $resume = $this->synthese(['Dossiers' => $n['total'], 'Établissements' => count($data['etablissements']),
+            'Pays partenaires' => count($data['pays'])]);
+        $cols = ['total' => 'Dossiers', 'soumis' => 'Soumis', 'acceptes' => 'Acceptés', 'refuses' => 'Refusés', 'abandons' => 'Clos sans dépôt'];
+        $html = '<label class="bilan-mesure" hidden>Indicateur<select class="form-select">';
         foreach ($cols as $cle => $label) {
             $html .= '<option value="' . self::e($cle) . '">' . self::e($label) . '</option>';
         }
-        $html .= '</select></label><div class="bilan-grid bilan-comparaison">';
-        foreach (['programmes' => 'Programme', 'etablissements' => 'Établissement'] as $key => $label) {
-            $html .= GraphiqueView::render($key, 'Par ' . mb_strtolower($label), 'bar', $data[$key], ['libelle' => $label] + $cols);
-        }
-        $html .= GraphiqueView::render('regions', 'Projets par région', 'bar', $data['regions'], ['libelle' => 'Région'] + $cols) . '</div>';
+        $outil = $html . '</select></label>';
+        $programmes = '<div class="bilan-comparaison">'
+            . GraphiqueView::render('programmes', 'Projets par programme', 'bar', $data['programmes'], ['libelle' => 'Programme'] + $cols)
+            . '</div>';
+        $territoires = '<div class="bilan-grid bilan-comparaison">'
+            . GraphiqueView::render('etablissements', 'Projets par établissement', 'bar', $data['etablissements'], ['libelle' => 'Établissement'] + $cols)
+            . GraphiqueView::render('regions', 'Projets par région', 'bar', $data['regions'], ['libelle' => 'Région'] + $cols) . '</div>';
         $partners = ['partenaires' => 'Partenaires distincts', 'projets' => 'Projets liés'];
-        return $html . '<div class="bilan-grid">'
+        $partenaires = '<div class="bilan-grid">'
             . GraphiqueView::render('pays', 'Partenaires par pays', 'bar', $data['pays'], ['libelle' => 'Pays'] + $partners)
             . GraphiqueView::render('territoires', 'Partenaires par région algérienne', 'bar', $data['territoires'], ['libelle' => 'Région'] + $partners)
             . '</div>';
+        return $resume . $this->onglets([
+            'programmes' => ['Programmes', $programmes],
+            'territoires' => ['Territoires', $territoires],
+            'partenaires' => ['Partenaires', $partenaires],
+        ], $outil);
     }
 
     private function taux(int $nombre, int $base): string
@@ -78,16 +126,17 @@ class StatistiqueView extends View
     {
         $decisions = $n['acceptes'] + $n['refuses'];
         $html = '<dl class="bilan-kpis"><div><dt>Dossiers non archivés</dt><dd>' . $n['total'] . '</dd>'
-            . '<dd class="bilan-note">Sans soumission enregistrée · ' . ($n['total'] - $n['soumis']) . '</dd></div>'
-            . '<div><dt>Transformation des intentions</dt><dd>' . $this->taux($n['transformees'], $n['intentions'])
-            . '</dd><dd class="bilan-note">' . ($n['intentions'] ? $n['transformees'] . ' / ' . $n['intentions'] . ' intentions ayant abouti à un dépôt' : 'Aucune intention initiale') . '</dd></div>'
+            . '<dd class="bilan-note">Soumis · ' . $n['soumis'] . ' &nbsp; En attente · ' . $n['attente'] . '</dd></div>'
+            . '<div><dt>Passage au dépôt</dt><dd>' . $this->taux($n['transformees'], $n['intentions'])
+            . '</dd><dd class="bilan-note">' . ($n['intentions'] ? $n['transformees'] . ' / ' . $n['intentions'] . ' intentions soumises' : 'Aucune intention initiale') . '</dd></div>'
             . '<div><dt>Taux d’acceptation</dt><dd>' . $this->taux($n['acceptes'], $decisions)
             . '</dd><dd class="bilan-note">' . ($decisions ? $n['acceptes'] . ' / ' . $decisions . ' décisions favorables' : 'Aucune décision définitive') . '</dd></div></dl>';
         $html .= '<section class="bilan-parcours"><h2>Parcours des dossiers</h2><ol>';
         foreach (['initial' => 'Intention', 'brouillons' => 'Brouillon', 'preparation' => 'Préparation', 'soumis' => 'Déjà soumis'] as $key => $label) {
             $html .= '<li>' . $label . '<strong>' . $n[$key] . '</strong></li>';
         }
-        $html .= '</ol><p>Abandons hors parcours · <strong>' . $n['abandons'] . '</strong></p></section>';
+        $html .= '</ol><p>Sans soumission · <strong>' . ($n['total'] - $n['soumis']) . '</strong>'
+            . ' &nbsp; Clos sans dépôt · <strong>' . $n['abandons'] . '</strong></p></section>';
         $issues = [];
         foreach (['acceptes' => 'Acceptés', 'refuses' => 'Refusés', 'attente' => 'En attente'] as $key => $label) {
             $issues[] = ['libelle' => $label, 'nombre' => $n[$key]];
@@ -99,7 +148,20 @@ class StatistiqueView extends View
                 ['libelle' => 'Année', 'total' => 'Dossiers', 'soumis' => 'Soumis', 'acceptes' => 'Acceptés']) . '</div>';
     }
 
-    private function analyse(array $data): string
+    private function analyse(array $data, array $n): string
+    {
+        $resume = $this->synthese(['Refus' => $n['refuses'], 'Clos sans dépôt' => $n['abandons'],
+            'Demandes prioritaires' => array_sum(array_column($data['besoins'], 'urgentes'))]);
+        $besoins = GraphiqueView::render('besoins', 'Besoins d’accompagnement', 'bar', $data['besoins'],
+            ['libelle' => 'Besoin', 'demandes' => 'Demandes', 'urgentes' => 'Priorité haute', 'dossiers' => 'Dossiers']);
+        return $resume . $this->onglets([
+            'motifs' => ['Motifs', $this->motifs($data)],
+            'besoins' => ['Besoins', $besoins],
+            'avis' => ['Avis des évaluateurs', $this->retours($data['retours'])],
+        ]);
+    }
+
+    private function motifs(array $data): string
     {
         $html = '<div class="bilan-grid">';
         foreach (['non_soumis' => 'Abandons et non-soumissions', 'refus' => 'Motifs de refus'] as $key => $titre) {
@@ -119,11 +181,9 @@ class StatistiqueView extends View
             ['key' => 'libelle', 'label' => 'Motif'],
             ['key' => 'dossiers', 'label' => 'Dossiers'],
         ], $rows, false, 'Aucun motif classé pour cette sélection.');
-        return $html . '</div><section class="bilan-graph"><h2>Motifs par programme et établissement</h2>'
+        return $html . '</div><details class="bilan-detail"><summary>Motifs par programme et établissement</summary>'
             . '<p>Seuls les motifs classés sont comptés. Un dossier peut avoir plusieurs motifs.</p>'
-            . $table->render() . '</section>'
-            . GraphiqueView::render('besoins', 'Besoins d’accompagnement', 'bar', $data['besoins'],
-                ['libelle' => 'Besoin', 'demandes' => 'Demandes', 'urgentes' => 'Priorité haute', 'dossiers' => 'Dossiers']);
+            . $table->render() . '</details>';
     }
 
     private function retours(array $rows): string

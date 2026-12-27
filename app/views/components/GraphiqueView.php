@@ -19,7 +19,8 @@ class GraphiqueView extends View
         }
         $data = ['labels' => array_column($rows, 'libelle'), 'datasets' => $series];
         $table = new TableView($id, $defs, $rows, false);
-        $hauteur = $type === 'bar' ? 60 + count($rows) * 78 : 230;
+        $hauteurLigne = count($series) === 2 ? 60 : 78;
+        $hauteur = $type === 'bar' ? 60 + count($rows) * $hauteurLigne : 230;
         return $html . '<div class="bilan-canvas" style="height:' . $hauteur . 'px" hidden>'
             . '<canvas role="img" aria-label="' . self::e($titre . ' — valeurs dans le tableau suivant')
             . '" data-type="' . self::e($type) . '" data-chart="' . self::e(json_encode($data)) . '"></canvas></div>'

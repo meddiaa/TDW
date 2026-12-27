@@ -8,7 +8,7 @@ class StatistiqueModel extends Model
         JOIN etablissement e ON e.id_etablissement = p.id_etablissement
         JOIN wilaya w ON w.id_wilaya = e.id_wilaya
         JOIN region r ON r.id_region = w.id_region
-        LEFT JOIN programme_financement f ON f.id_programme = p.id_programme ";
+        LEFT JOIN programme_financement f ON f.id_programme = p.id_programme AND (p.est_confidentiel=0 OR p.officiellement_assigne=1) ";
 
     private const MESURES = "COUNT(*) AS total,
         SUM(p.mode_declaration = 'intention') AS intentions,
@@ -49,7 +49,7 @@ class StatistiqueModel extends Model
         $this->where = ' WHERE p.archived_at IS NULL';
         $this->params = [];
         $champs = ['annee' => 'YEAR(p.date_intention)', 'region' => 'r.id_region',
-            'etablissement' => 'e.id_etablissement', 'programme' => 'COALESCE(p.id_programme, 0)'];
+            'etablissement' => 'e.id_etablissement', 'programme' => 'COALESCE(f.id_programme, 0)'];
         foreach ($champs as $cle => $champ) {
             if ($filtres[$cle] !== '') {
                 $this->where .= " AND $champ = :$cle";
@@ -113,6 +113,7 @@ class StatistiqueModel extends Model
             SUM(b.priorite = 'haute') AS urgentes, COUNT(DISTINCT p.id_projet) AS dossiers"
             . self::BASE . " JOIN besoin_accompagnement b ON b.id_projet = p.id_projet
             JOIN type_besoin t ON t.id_type_besoin = b.id_type_besoin" . $this->where . "
+            AND (p.est_confidentiel=0 OR p.officiellement_assigne=1)
             GROUP BY t.id_type_besoin, t.libelle ORDER BY demandes DESC, t.libelle", $this->params);
 
         $retours = $this->fetchAll("SELECT p.code_interne, e.sigle, x.date_retour, x.decision,

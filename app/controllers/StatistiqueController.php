@@ -40,7 +40,7 @@ class StatistiqueController extends Controller
         $data = $model->bilan($filtres, $vue);
         $page = new StatistiqueView($vue, $filtres, $options);
         if ($ajax) {
-            $this->jsonResponse(true, ['html' => $page->resultats($data), 'total' => (int) $data['totaux']['total']]);
+            $this->jsonResponse(true, ['html' => $page->resultats($data), 'options' => $page->optionsFiltres(), 'total' => (int) $data['totaux']['total']]);
         }
         $page->render($this->buildPublicContext(), $data);
     }
