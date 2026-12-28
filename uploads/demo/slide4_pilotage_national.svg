@@ -1,24 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" width="1600" height="520">
-  <rect width="1600" height="520" fill="#162238"/>
-  <rect x="0" y="0" width="1600" height="10" fill="#2B7BB9"/>
-  <g transform="translate(1020,88)">
-    <rect x="0" y="0" width="470" height="344" rx="8" fill="#1E2F4D" stroke="#35507D"/>
-    <text x="30" y="44" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="600">Diagnostic des causes de non-acceptation</text>
-    <rect x="44" y="246" width="54" height="52" fill="#2B7BB9"/>
-    <rect x="128" y="190" width="54" height="108" fill="#0B6E4F"/>
-    <rect x="212" y="140" width="54" height="158" fill="#B8860B"/>
-    <rect x="296" y="172" width="54" height="126" fill="#3E92CC"/>
-    <rect x="380" y="218" width="54" height="80" fill="#5C769D"/>
-    <line x1="30" y1="298" x2="444" y2="298" stroke="#6E87AD" stroke-width="2"/>
-    <text x="71" y="322" fill="#C4D2E8" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle">Délais</text>
-    <text x="155" y="322" fill="#C4D2E8" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle">Budget</text>
-    <text x="239" y="322" fill="#C4D2E8" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle">Partenaires</text>
-    <text x="323" y="322" fill="#C4D2E8" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle">Éligibilité</text>
-    <text x="407" y="322" fill="#C4D2E8" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle">Critères</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" width="1000" height="400">
+  <defs>
+    <linearGradient id="bg4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#101D33"/>
+      <stop offset="100%" stop-color="#1A2E4F"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="400" fill="url(#bg4)"/>
+  <rect x="0" y="0" width="1000" height="6" fill="#2B7BB9"/>
+
+  <rect x="52" y="44" width="176" height="30" rx="4" fill="#2B7BB9"/>
+  <text x="140" y="64" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" text-anchor="middle">Pilotage par la donnée</text>
+
+  <text x="52" y="122" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="700">Indicateurs &amp; cartographie</text>
+  <text x="52" y="156" fill="#C4D2E8" font-family="Segoe UI, Arial, sans-serif" font-size="15">Consolidation des taux d'acceptation, analyse des motifs de refus</text>
+  <text x="52" y="180" fill="#C4D2E8" font-family="Segoe UI, Arial, sans-serif" font-size="15">et atlas interactif des coopérations scientifiques actives.</text>
+
+  <rect x="52" y="220" width="420" height="72" rx="8" fill="#182947" stroke="#314C78"/>
+  <text x="72" y="248" fill="#9BB2D4" font-family="Segoe UI, Arial, sans-serif" font-size="13">Outils ministériels</text>
+  <text x="72" y="274" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700">Tableaux de bord · Atlas mondial · Exports CSV</text>
+
+  <!-- Right Unclipped 5-Bar Diagnostic Chart -->
+  <g transform="translate(516, 44)">
+    <rect x="0" y="0" width="432" height="312" rx="10" fill="#182947" stroke="#314C78"/>
+    <text x="26" y="42" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Diagnostic des motifs de non-acceptation</text>
+
+    <line x1="26" y1="110" x2="406" y2="110" stroke="#283F66" stroke-dasharray="4 4"/>
+    <line x1="26" y1="175" x2="406" y2="175" stroke="#283F66" stroke-dasharray="4 4"/>
+    <line x1="26" y1="248" x2="406" y2="248" stroke="#6E87AD" stroke-width="1.6"/>
+
+    <rect x="42" y="196" width="46" height="52" rx="3" fill="#2B7BB9"/>
+    <rect x="116" y="142" width="46" height="106" rx="3" fill="#0B6E4F"/>
+    <rect x="190" y="92" width="46" height="156" rx="3" fill="#B8860B"/>
+    <rect x="264" y="124" width="46" height="124" rx="3" fill="#3E92CC"/>
+    <rect x="338" y="170" width="46" height="78" rx="3" fill="#6C88B5"/>
+
+    <text x="65" y="274" fill="#C4D2E8" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle">Délais</text>
+    <text x="139" y="274" fill="#C4D2E8" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle">Budget</text>
+    <text x="213" y="274" fill="#C4D2E8" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle">Partenaires</text>
+    <text x="287" y="274" fill="#C4D2E8" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle">Éligibilité</text>
+    <text x="361" y="274" fill="#C4D2E8" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle">Critères</text>
   </g>
-  <rect x="96" y="96" width="184" height="32" rx="4" fill="#2B7BB9"/>
-  <text x="188" y="118" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="middle">Pilotage par la donnée</text>
-  <text x="96" y="198" fill="#FFFFFF" font-family="Georgia, serif" font-size="46" font-weight="700">Aide à la décision ministérielle</text>
-  <text x="96" y="256" fill="#D5DFE8" font-family="Segoe UI, Arial, sans-serif" font-size="22">Tableaux de bord nationaux, analyse des motifs de refus et</text>
-  <text x="96" y="290" fill="#D5DFE8" font-family="Segoe UI, Arial, sans-serif" font-size="22">cartographie mondiale interactive des collaborations actives.</text>
 </svg>

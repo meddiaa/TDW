@@ -5,6 +5,315 @@
  * 3. Gestion de la Bascule « Projet confidentiel » et actualisation Ajax du tableau des soumissions
  */
 $(document).ready(function () {
+    $('.tdw-diaporama-cadre').each(function () {
+        var $cadre = $(this);
+        var $piste = $cadre.find('.tdw-diaporama-piste');
+        var $slides = $piste.children('.tdw-diapo-slide');
+        var $dots = $cadre.find('.tdw-diapo-dots button');
+        var $progress = $cadre.find('.tdw-diapo-progress-bar');
+        var total = $slides.length;
+        if (!total) {
+            return;
+        }
+
+        // Pré-décodage asynchrone des images hors cadre pour éviter toute latence au premier clic
+        $slides.find('img').each(function () {
+            if (typeof this.decode === 'function') {
+                this.decode().catch(function () {});
+            }
+        });
+
+        var diapoIndex = 0;
+        var intervalMs = 5500;
+        var autoTimer = null;
+        var isPaused = false;
+        var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        $cadre.addClass('is-js-ready');
+
+        function restartProgress() {
+            if (!$progress.length || reduceMotion || total <= 1) {
+                return;
+            }
+            $cadre.removeClass('is-playing');
+            // Lecture isolée sur la barre de progression uniquement (sans forcer le recalcul du rail)
+            void $progress[0].offsetWidth;
+            $cadre.addClass('is-playing');
+        }
+
+        function scheduleNext() {
+            clearTimeout(autoTimer);
+            if (reduceMotion || isPaused || total <= 1 || document.hidden) {
+                return;
+            }
+            autoTimer = setTimeout(function () {
+                selectDiapo(diapoIndex + 1);
+            }, intervalMs);
+        }
+
+        function selectDiapo(index) {
+            diapoIndex = ((index % total) + total) % total;
+            // Chaque diapositive occupe 100 % du cadre + 2 % d'espacement noir = pas exact de 102 %
+            var offsetPercent = -(diapoIndex * 102);
+            $piste[0].style.transform = 'translate3d(' + offsetPercent + '%, 0, 0)';
+
+            $slides.removeClass('is-active').attr('aria-hidden', 'true')
+                .eq(diapoIndex).addClass('is-active').removeAttr('aria-hidden');
+
+            $dots.removeClass('is-active').removeAttr('aria-current')
+                .eq(diapoIndex).addClass('is-active').attr('aria-current', 'true');
+
+            restartProgress();
+            scheduleNext();
+        }
+
+        function setPaused(paused) {
+            isPaused = paused;
+            $cadre.toggleClass('is-paused', paused);
+            if (paused) {
+                clearTimeout(autoTimer);
+            } else {
+                restartProgress();
+                scheduleNext();
+            }
+        }
+
+        $cadre.on('click', '[data-diapo-prev], .tdw-diapo-prev', function (e) {
+            e.preventDefault();
+            selectDiapo(diapoIndex - 1);
+        });
+
+        $cadre.on('click', '[data-diapo-next], .tdw-diapo-next', function (e) {
+            e.preventDefault();
+            selectDiapo(diapoIndex + 1);
+        });
+
+        $cadre.on('click', '[data-diapo-dot]', function (e) {
+            e.preventDefault();
+            selectDiapo(Number($(this).attr('data-diapo-dot')) || 0);
+        });
+
+        $cadre.on('mouseenter focusin', function () {
+            setPaused(true);
+        });
+
+        $cadre.on('mouseleave focusout', function (e) {
+            if (e.type === 'focusout' && e.relatedTarget && $cadre[0].contains(e.relatedTarget)) {
+                return;
+            }
+            setPaused(false);
+        });
+
+        $cadre.on('keydown', function (e) {
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                selectDiapo(diapoIndex - 1);
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                selectDiapo(diapoIndex + 1);
+            }
+        });
+
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) {
+                clearTimeout(autoTimer);
+                $cadre.addClass('is-paused');
+            } else if (!isPaused) {
+                $cadre.removeClass('is-paused');
+                restartProgress();
+                scheduleNext();
+            }
+        });
+
+        selectDiapo(0);
+    });
+
+    $('[data-home-calls-carousel]').each(function () {
+        var $carousel = $(this);
+        var $track = $carousel.find('.tdw-home-call-track');
+        var $originalCards = $track.children('.tdw-home-call-card');
+        var total = $originalCards.length;
+        var physicalIndex = total;
+        var logicalIndex = 0;
+        var animationTimer = null;
+        if (!total) return;
+
+        $originalCards.each(function () {
+            var $clone = $(this).clone().removeAttr('id').attr({'data-carousel-clone': 'true', 'aria-hidden': 'true'});
+            $clone.find('a,button').attr('tabindex', '-1');
+            $track.append($clone);
+        });
+        $originalCards.each(function () {
+            var $clone = $(this).clone().removeAttr('id').attr({'data-carousel-clone': 'true', 'aria-hidden': 'true'});
+            $clone.find('a,button').attr('tabindex', '-1');
+            $track.prepend($clone);
+        });
+        var $cards = $track.find('.tdw-home-call-card');
+
+        function render(animate) {
+            var cardWidth = $cards.first().outerWidth(true);
+            var viewportWidth = $carousel.find('.tdw-home-call-viewport').innerWidth();
+            var offset = (physicalIndex * cardWidth) - ((viewportWidth - cardWidth) / 2);
+            if (!animate) $track.css('transition', 'none');
+            $track.css('transform', 'translateX(-' + offset + 'px)');
+            $cards.removeClass('is-active').attr('aria-hidden', function () { return $(this).is('[data-carousel-clone]') ? 'true' : null; }).find('a,button').attr('tabindex', function () { return $(this).closest('[data-carousel-clone]').length ? '-1' : null; });
+            var $activeCard = $cards.eq(physicalIndex).addClass('is-active').removeAttr('aria-hidden');
+            $activeCard.find('a,button').removeAttr('tabindex');
+            $carousel.next('.tdw-home-call-dots').find('button').removeClass('is-active').removeAttr('aria-current').eq(logicalIndex).addClass('is-active').attr('aria-current', 'true');
+            if (!animate) {
+                window.requestAnimationFrame(function () { $track.css('transition', 'transform 320ms cubic-bezier(.2,.75,.25,1)'); });
+            }
+        }
+
+        function move(delta) {
+            logicalIndex = (logicalIndex + delta + total) % total;
+            physicalIndex += delta;
+            render(true);
+            clearTimeout(animationTimer);
+            animationTimer = setTimeout(function () {
+                if (physicalIndex < total || physicalIndex >= total * 2) {
+                    physicalIndex = total + logicalIndex;
+                    render(false);
+                }
+            }, 340);
+        }
+
+        $carousel.find('[data-calls-prev]').on('click', function () { move(-1); });
+        $carousel.find('[data-calls-next]').on('click', function () { move(1); });
+        $carousel.next('.tdw-home-call-dots').find('[data-calls-dot]').on('click', function () {
+            var target = Number($(this).attr('data-calls-dot')) || 0;
+            logicalIndex = target;
+            physicalIndex = total + target;
+            render(true);
+        });
+        $(window).on('resize', function () { render(false); });
+        render(false);
+    });
+
+    // --- Vitrine des partenaires façon Apple Watch (ruche de logos ronds à agrandissement radial) ---
+    $('[data-watch-dock]').each(function () {
+        var box = this;
+        var $box = $(box);
+        var $bubbles = $box.find('.tdw-watch-bubble');
+        var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!$bubbles.length || reduceMotion) {
+            return;
+        }
+
+        var centers = [];
+        var activeEl = null;
+
+        function mesurerCentresAuRepos() {
+            centers = [];
+            $bubbles.each(function () {
+                var el = this;
+                var x = el.offsetWidth / 2;
+                var y = el.offsetHeight / 2;
+                var node = el;
+                while (node && node !== box) {
+                    x += node.offsetLeft;
+                    y += node.offsetTop;
+                    node = node.offsetParent;
+                }
+                centers.push({ el: el, x: x, y: y });
+            });
+        }
+
+        function reinitialiserRuche() {
+            activeEl = null;
+            for (var i = 0; i < centers.length; i++) {
+                var item = centers[i].el;
+                item.classList.remove('is-popped');
+                item.style.transform = '';
+                item.style.zIndex = '';
+            }
+        }
+
+        function activerBulle(cible, pointerX, pointerY) {
+            if (!centers.length) {
+                mesurerCentresAuRepos();
+            }
+            var source = null;
+            for (var i = 0; i < centers.length; i++) {
+                if (centers[i].el === cible) {
+                    source = centers[i];
+                    break;
+                }
+            }
+            if (!source) {
+                return;
+            }
+            activeEl = cible;
+            var rayon = 235;
+
+            for (var j = 0; j < centers.length; j++) {
+                var b = centers[j];
+                if (b.el === cible) {
+                    var pullX = typeof pointerX === 'number' ? Math.max(-5, Math.min(5, (pointerX - source.x) * 0.12)) : 0;
+                    var pullY = typeof pointerY === 'number' ? Math.max(-5, Math.min(5, (pointerY - source.y) * 0.12)) : 0;
+                    b.el.classList.add('is-popped');
+                    b.el.style.zIndex = '20';
+                    b.el.style.transform = 'translate3d(' + pullX.toFixed(1) + 'px, ' + pullY.toFixed(1) + 'px, 0) scale(1.5)';
+                    continue;
+                }
+
+                b.el.classList.remove('is-popped');
+                var dx = b.x - source.x;
+                var dy = b.y - source.y;
+                var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+
+                if (dist < rayon) {
+                    var onde = 0.5 * (1 + Math.cos(Math.PI * dist / rayon));
+                    var echelle = 1 + (0.16 * onde);
+                    var pousse = 34 * onde;
+                    var tx = (dx / dist) * pousse;
+                    var ty = (dy / dist) * pousse;
+                    b.el.style.zIndex = '5';
+                    b.el.style.transform = 'translate3d(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px, 0) scale(' + echelle.toFixed(3) + ')';
+                } else {
+                    var recul = 6;
+                    b.el.style.zIndex = '1';
+                    b.el.style.transform = 'translate3d(' + ((dx / dist) * recul).toFixed(1) + 'px, ' + ((dy / dist) * recul).toFixed(1) + 'px, 0) scale(0.93)';
+                }
+            }
+        }
+
+        mesurerCentresAuRepos();
+        $(window).on('resize', function () {
+            reinitialiserRuche();
+            mesurerCentresAuRepos();
+        });
+
+        $bubbles.on('mouseenter', function (e) {
+            var rect = box.getBoundingClientRect();
+            activerBulle(this, e.clientX - rect.left, e.clientY - rect.top);
+        });
+
+        $bubbles.on('mousemove', function (e) {
+            if (activeEl === this) {
+                var rect = box.getBoundingClientRect();
+                activerBulle(this, e.clientX - rect.left, e.clientY - rect.top);
+            }
+        });
+
+        $bubbles.on('focusin', function () {
+            activerBulle(this);
+        });
+
+        $bubbles.on('mouseleave', function (e) {
+            if (e.relatedTarget && $(e.relatedTarget).closest('.tdw-watch-bubble').length) {
+                return;
+            }
+            reinitialiserRuche();
+        });
+
+        $box.on('mouseleave focusout', function (e) {
+            if (e.type === 'focusout' && e.relatedTarget && box.contains(e.relatedTarget)) {
+                return;
+            }
+            reinitialiserRuche();
+        });
+    });
 
     /**
      * Aplatit temporairement les cellules fusionnées (rowspan) d'un tableau en lignes atomiques

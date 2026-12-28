@@ -65,7 +65,7 @@ class PublicLayoutView extends View
         }
         if ($this->fiche) $scripts .= '<script src="assets/js/modules/fiche-qr.js"></script>';
         if ($this->gestion) {
-            $css .= '<link rel="stylesheet" href="assets/css/pages/gestion.css?v=6">';
+            $css .= '<link rel="stylesheet" href="assets/css/pages/gestion.css?v=7">';
             $scripts .= '<script src="assets/js/modules/gestion.js?v=3"></script>';
         }
 
@@ -78,10 +78,10 @@ class PublicLayoutView extends View
             <meta name="description" content="{$metaDesc}" />
             <title>{$fullTitle}</title>
             <link rel="stylesheet" type="text/css" href="assets/vendor/bootstrap/bootstrap.min.css" />
-            <link rel="stylesheet" type="text/css" href="assets/css/base/tokens-and-base.css?v=12" />
-            <link rel="stylesheet" type="text/css" href="assets/css/components/navbar-and-diaporama.css?v=12" />
+            <link rel="stylesheet" type="text/css" href="assets/css/base/tokens-and-base.css?v=13" />
+            <link rel="stylesheet" type="text/css" href="assets/css/components/navbar-and-diaporama.css?v=17" />
             <link rel="stylesheet" type="text/css" href="assets/css/components/tables-and-forms.css?v=15" />
-            <link rel="stylesheet" type="text/css" href="assets/css/pages/spaces.css?v=22" />
+            <link rel="stylesheet" type="text/css" href="assets/css/pages/spaces.css?v=45" />
             {$css}
         </head>
         <body>
@@ -91,7 +91,7 @@ class PublicLayoutView extends View
             {$contenu}
             <script type="text/javascript" src="assets/vendor/jquery/jquery-3.7.1.min.js"></script>
             <script type="text/javascript" src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-            <script type="text/javascript" src="assets/js/modules/table-and-home.js?v=18"></script>
+            <script type="text/javascript" src="assets/js/modules/table-and-home.js?v=25"></script>
             {$scripts}
         </body>
         </html>

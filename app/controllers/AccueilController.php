@@ -6,6 +6,20 @@ if (!defined('TDW_APP')) {
 
 class AccueilController extends Controller
 {
+    public function section(): void
+    {
+        $section = trim((string) ($_GET['section'] ?? ''));
+        if (!in_array($section, ['appels', 'projets', 'mobilite', 'apropos', 'contact'], true)) {
+            http_response_code(404);
+            return;
+        }
+        $context = $this->buildPublicContext();
+        $referentiel = new ReferentielModel();
+        $programme = trim((string) ($_GET['programme'] ?? ''));
+        $context['appels'] = $referentiel->getAppels(false, $section === 'mobilite' ? 'ERASMUS-ECM' : ($programme ?: null));
+        $context['membres'] = (new ProjetModel())->listerMembresEquipesPublics([]);
+        (new AccueilView($context))->section($section);
+    }
     public function page(): void
     {
         $id = filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT);
@@ -32,6 +46,7 @@ class AccueilController extends Controller
             'nature' => trim((string) ($_GET['nature'] ?? '')),
         ];
         $context['membres'] = $projets->listerMembresEquipesPublics($context['filtres']);
+        $context['partenaires'] = (new PartenaireModel())->vitrine();
 
         (new AccueilView($context))->render();
     }

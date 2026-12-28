@@ -29,6 +29,7 @@ class ContenuModel extends Model
         'lib_mobilite' => 'Voir les projets de mobilité',
         'lib_tous_appels' => 'Tous les appels ouverts',
         'lib_tous_projets' => 'Tous les projets',
+        'lib_titre_partenaires' => 'Partenaires internationaux',
         'lib_actualiser' => 'Actualiser',
         'lib_sans_actualite' => 'Aucune actualité publiée.',
         'lib_retour' => 'Retour à l’accueil',

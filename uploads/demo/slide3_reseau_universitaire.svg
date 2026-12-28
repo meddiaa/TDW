@@ -1,25 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" width="1600" height="520">
-  <rect width="1600" height="520" fill="#0D2622"/>
-  <rect x="0" y="0" width="1600" height="10" fill="#0B6E4F"/>
-  <g transform="translate(1010,96)">
-    <rect x="0" y="0" width="480" height="328" rx="8" fill="#143832" stroke="#265E54"/>
-    <text x="30" y="44" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="600">Réseau académique algérien connecté</text>
-    <rect x="30" y="72" width="196" height="96" rx="6" fill="#0F2C27" stroke="#265E54"/>
-    <text x="48" y="106" fill="#7BE0AD" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700">Région Centre</text>
-    <text x="48" y="136" fill="#D4EAE3" font-family="Segoe UI, Arial, sans-serif" font-size="15">ESI Alger · USTHB</text>
-    <rect x="252" y="72" width="196" height="96" rx="6" fill="#0F2C27" stroke="#265E54"/>
-    <text x="270" y="106" fill="#7BE0AD" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700">Région Est</text>
-    <text x="270" y="136" fill="#D4EAE3" font-family="Segoe UI, Arial, sans-serif" font-size="15">ESTIN Béjaïa · UC1</text>
-    <rect x="30" y="190" width="196" height="96" rx="6" fill="#0F2C27" stroke="#265E54"/>
-    <text x="48" y="224" fill="#7BE0AD" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700">Région Ouest</text>
-    <text x="48" y="254" fill="#D4EAE3" font-family="Segoe UI, Arial, sans-serif" font-size="15">Univ. Oran 1 · Tlemcen</text>
-    <rect x="252" y="190" width="196" height="96" rx="6" fill="#0F2C27" stroke="#265E54"/>
-    <text x="270" y="224" fill="#7BE0AD" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700">Région Sud</text>
-    <text x="270" y="254" fill="#D4EAE3" font-family="Segoe UI, Arial, sans-serif" font-size="15">UKM Ouargla · Adrar</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" width="1000" height="400">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B221F"/>
+      <stop offset="100%" stop-color="#123631"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="400" fill="url(#bg3)"/>
+  <rect x="0" y="0" width="1000" height="6" fill="#14966C"/>
+
+  <rect x="52" y="44" width="184" height="30" rx="4" fill="#0B6E4F"/>
+  <text x="144" y="64" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" text-anchor="middle">Établissements &amp; Régions</text>
+
+  <text x="52" y="122" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="700">Maillage académique national</text>
+  <text x="52" y="156" fill="#BFE0D7" font-family="Segoe UI, Arial, sans-serif" font-size="15">Espaces dédiés par université et école supérieure pour habiliter</text>
+  <text x="52" y="180" fill="#BFE0D7" font-family="Segoe UI, Arial, sans-serif" font-size="15">les porteurs et coordonner les équipes inter-établissements.</text>
+
+  <rect x="52" y="220" width="410" height="72" rx="8" fill="#11312C" stroke="#245B51"/>
+  <text x="72" y="248" fill="#8EC5B6" font-family="Segoe UI, Arial, sans-serif" font-size="13">Couverture territoriale</text>
+  <text x="72" y="274" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700">4 conférences régionales interconnectées</text>
+
+  <!-- Right Unclipped 2x2 Regional Grid -->
+  <g transform="translate(508, 44)">
+    <rect x="0" y="0" width="440" height="312" rx="10" fill="#11312C" stroke="#245B51"/>
+    <text x="26" y="40" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Réseau universitaire algérien connecté</text>
+
+    <rect x="26" y="64" width="186" height="104" rx="7" fill="#0C2521" stroke="#245B51"/>
+    <text x="44" y="98" fill="#7BE0AD" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700">Région Centre</text>
+    <text x="44" y="126" fill="#D4EAE3" font-family="Segoe UI, Arial, sans-serif" font-size="14">ESI Alger · USTHB</text>
+    <text x="44" y="148" fill="#8EC5B6" font-family="Segoe UI, Arial, sans-serif" font-size="12">Pôle IA &amp; Systèmes</text>
+
+    <rect x="228" y="64" width="186" height="104" rx="7" fill="#0C2521" stroke="#245B51"/>
+    <text x="246" y="98" fill="#7BE0AD" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700">Région Est</text>
+    <text x="246" y="126" fill="#D4EAE3" font-family="Segoe UI, Arial, sans-serif" font-size="14">ESTIN Béjaïa · UC1</text>
+    <text x="246" y="148" fill="#8EC5B6" font-family="Segoe UI, Arial, sans-serif" font-size="12">Sciences &amp; Données</text>
+
+    <rect x="26" y="184" width="186" height="104" rx="7" fill="#0C2521" stroke="#245B51"/>
+    <text x="44" y="218" fill="#7BE0AD" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700">Région Ouest</text>
+    <text x="44" y="246" fill="#D4EAE3" font-family="Segoe UI, Arial, sans-serif" font-size="14">Univ. Oran 1 · Tlemcen</text>
+    <text x="44" y="268" fill="#8EC5B6" font-family="Segoe UI, Arial, sans-serif" font-size="12">Santé &amp; Matériaux</text>
+
+    <rect x="228" y="184" width="186" height="104" rx="7" fill="#0C2521" stroke="#245B51"/>
+    <text x="246" y="218" fill="#7BE0AD" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700">Région Sud</text>
+    <text x="246" y="246" fill="#D4EAE3" font-family="Segoe UI, Arial, sans-serif" font-size="14">UKM Ouargla · Adrar</text>
+    <text x="246" y="268" fill="#8EC5B6" font-family="Segoe UI, Arial, sans-serif" font-size="12">Énergie &amp; Eau</text>
   </g>
-  <rect x="96" y="96" width="190" height="32" rx="4" fill="#0B6E4F"/>
-  <text x="191" y="118" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="middle">Établissements &amp; Régions</text>
-  <text x="96" y="198" fill="#FFFFFF" font-family="Georgia, serif" font-size="46" font-weight="700">Maillage universitaire national</text>
-  <text x="96" y="256" fill="#D4EAE3" font-family="Segoe UI, Arial, sans-serif" font-size="22">Chaque université et école supérieure dispose d'un espace dédié</text>
-  <text x="96" y="290" fill="#D4EAE3" font-family="Segoe UI, Arial, sans-serif" font-size="22">pour valider ses chercheurs et accompagner leurs consortiums.</text>
 </svg>

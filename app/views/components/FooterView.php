@@ -4,9 +4,7 @@ if (!defined('TDW_APP')) {
     exit('Accès direct interdit.');
 }
 
-/**
- * Composant Vue orienté objet du pied de page avec lien de contact électronique mailto: (Objectif 1.7).
- */
+/** Composant Vue réutilisable du pied de page public. */
 class FooterView extends View
 {
     private array $parametres;
@@ -23,29 +21,20 @@ class FooterView extends View
         $tel = self::e($this->parametres['telephone_contact'] ?? '+213 (0) 23 23 80 00');
         $annee = date('Y');
 
-        $html = '<footer id="section-contact" class="tdw-footer py-4">';
-        $html .= '<div class="container">';
-        $html .= '<div class="row gy-3 align-items-center">';
-
-        $html .= '<div class="col-md-7">';
-        $html .= '<p class="fw-bold text-white mb-1">' . $titre . '</p>';
-        $html .= '<p class="small mb-0">' . self::e($this->parametres['texte_pied'] ?? 'Ministère de l’Enseignement Supérieur et de la Recherche Scientifique — Suivi national des projets universitaires de recherche et de coopération internationale.') . '</p>';
-        $html .= '</div>';
-
-        $html .= '<div class="col-md-5 text-md-end">';
-        $html .= '<p class="small mb-1">' . self::e($this->parametres['lib_contact']) . ' : <a href="mailto:' . $email . '">' . $email . '</a></p>';
-        $html .= '<p class="small mb-0">' . self::e($this->parametres['lib_standard']) . ' : <span class="tdw-tabular">' . $tel . '</span> · ' . self::e($this->parametres['lib_pays']) . ' (' . $annee . ')</p>';
-        $html .= '</div>';
-
-        $html .= '</div>';
-        $html .= '<nav aria-label="Guides" class="d-flex flex-wrap gap-3 mt-3">';
+        $html = '<footer id="section-contact" class="tdw-footer">';
+        $html .= '<div class="container"><div class="tdw-footer-grid">';
+        $html .= '<section class="tdw-footer-block"><h2>' . $titre . '</h2><p>' . self::e($this->parametres['texte_pied'] ?? 'Ministère de l’Enseignement Supérieur et de la Recherche Scientifique — Suivi national des projets universitaires de recherche et de coopération internationale.') . '</p></section>';
+        $html .= '<nav class="tdw-footer-block" aria-label="Navigation rapide"><h2>Navigation</h2>';
+        $html .= '<a href="' . self::e(self::url('accueil')) . '">Accueil</a>';
+        $html .= '<a href="' . self::e(self::url('accueil', 'section', ['section' => 'appels'])) . '">Appels ouverts</a>';
+        $html .= '<a href="' . self::e(self::url('accueil', 'section', ['section' => 'projets'])) . '">Projets suivis</a></nav>';
+        $html .= '<section class="tdw-footer-block"><h2>' . self::e($this->parametres['lib_contact'] ?? 'Contact') . '</h2><p><a href="mailto:' . $email . '">' . $email . '</a></p><p>' . self::e($this->parametres['lib_standard'] ?? 'Standard') . ' : <span class="tdw-tabular">' . $tel . '</span></p><p>' . self::e($this->parametres['lib_pays'] ?? 'Algérie') . '</p></section>';
+        $html .= '<nav class="tdw-footer-block" aria-label="Guides publics"><h2>Guides publics</h2>';
         foreach ($this->pages as $page) {
             $url = self::url('accueil', 'page', ['id' => $page['id_page']]);
             $html .= '<a href="' . self::e($url) . '">' . self::e($page['titre']) . '</a>';
         }
-        $html .= '</nav>';
-        $html .= '</div>';
-        $html .= '</footer>';
+        $html .= '</nav></div><div class="tdw-footer-bottom"><span>' . $titre . ' · ' . $annee . '</span></div></div></footer>';
 
         return $html;
     }

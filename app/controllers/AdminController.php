@@ -75,6 +75,16 @@ class AdminController extends Controller
         $url = View::url('admin', 'gestion', ['section' => $table]);
         if ($id && !isset($rows[$id])) $this->redirect($url);
         $options = $model->choix($table, $id);
+        if ($this->isPost() && isset($_POST['basculer_etat']) && in_array('archived_at', AdminModel::SECTIONS[$table][2], true)) {
+            $this->requireCsrf();
+            $cible = filter_var($_POST['id_cible'] ?? 0, FILTER_VALIDATE_INT);
+            $archiver = ($_POST['basculer_etat'] === 'archiver');
+            if ($cible && isset($rows[$cible])) {
+                $model->basculerArchivage($table, $cible, $archiver);
+                Session::flash('success', $archiver ? 'Partenaire retiré de la vitrine publique.' : 'Partenaire restauré dans la vitrine publique.');
+            }
+            $this->redirect($url);
+        }
         if ($this->isPost()) {
             $this->requireCsrf();
             try {
@@ -120,13 +130,18 @@ class AdminController extends Controller
             } else {
                 $max = match ($cle) {
                     'contenu', 'description' => in_array($table, ['actualite','page_publique','programme_financement','appel_projet'], true) ? 12000 : 255,
-                    'resume' => 300, 'domaine' => 120, 'code' => 50, 'sigle' => 30, 'type_etab' => 60,
+                    'resume' => 300, 'domaine' => 120, 'code' => 50, 'sigle' => 30, 'type_etab', 'type_partenaire' => 60,
+                    'ville' => 100, 'etablissement_associe' => 180,
                     'titre' => $table === 'menu_navigation' ? 80 : ($table === 'diapositive' ? 160 : 200),
                     'libelle' => in_array($table, ['nature_projet','portee_projet'], true) ? 80 : 120,
-                    'nom' => $table === 'etablissement' ? 180 : ($table === 'programme_financement' ? 150 : 80),
+                    'nom' => in_array($table, ['etablissement','partenaire'], true) ? 180 : ($table === 'programme_financement' ? 150 : 80),
                     'organisme' => 150, 'intitule' => 200, default => 255
                 };
-                $value = Saisie::texte($cle, $max, !in_array($cle, ['description','lien_cible','sous_titre'], true));
+                $value = Saisie::texte($cle, $max, !in_array($cle, ['description','lien_cible','sous_titre','etablissement_associe'], true));
+                if ($cle === 'site_web' && $value !== ''
+                    && (!preg_match('~^https?://~i', $value) || !filter_var($value, FILTER_VALIDATE_URL))) {
+                    throw new InvalidArgumentException('Saisissez une adresse web complète (ex. https://www.partenaire.org).');
+                }
                 if (in_array($cle, ['url','lien_cible'], true) && $value !== ''
                     && !preg_match('~^(?:index[.]php(?:[?#][a-zA-Z0-9_&=%#.?-]*)?|#[a-zA-Z0-9_-]+)$~D', $value)
                     && !(str_starts_with($value, 'https://') && filter_var($value, FILTER_VALIDATE_URL))) {
@@ -160,10 +175,12 @@ class AdminController extends Controller
         if (isset($data['archived_at'])) {
             $data['archived_at'] = $data['archived_at'] ? ($ancien['archived_at'] ?? date('Y-m-d H:i:s')) : null;
         }
-        if (in_array($table, ['actualite','page_publique','diapositive','etablissement'], true)) {
+        if (in_array($table, ['actualite','page_publique','diapositive','etablissement','partenaire'], true)) {
             $champ = $table === 'etablissement' ? 'logo' : 'chemin_image';
+            if ($table === 'partenaire') $champ = 'logo';
             $data[$champ] = Upload::media($champ) ?? $ancien[$champ] ?? '';
             if (!$data[$champ] && $table === 'diapositive') throw new InvalidArgumentException('Image requise.');
+            if (!$data[$champ] && $table === 'partenaire') throw new InvalidArgumentException('Le logo du partenaire est requis.');
         }
         return $data;
     }

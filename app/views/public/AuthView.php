@@ -10,16 +10,16 @@ class AuthView extends View
             . '<div class="tdw-panel p-4 p-md-5">' . $body . '</div></section>'); }
     public function renderLogin(array $values): void
     {
-        $body = '<h1 class="h2">Connexion à votre espace</h1>'
+        $body = '<div class="tdw-login-intro"><p class="tdw-login-kicker">Plateforme nationale</p><h1>Suivez vos projets de recherche</h1><p>Accédez à vos intentions, à vos échéances et aux retours des organismes partenaires depuis un même espace.</p><ul><li>Déclarer une intention ou compléter un brouillon</li><li>Faire avancer le dossier jusqu’à la soumission</li><li>Consulter les échéances et les retours externes</li></ul></div><div class="tdw-login-form"><h2>Se connecter</h2><p class="text-muted">Utilisez votre identifiant ou votre adresse institutionnelle.</p>'
             . '<form method="post" class="row g-3 mt-2">' . Csrf::field() . '<div class="col-12">'
             . '<label class="form-label" for="identifiant">Identifiant ou adresse électronique</label>'
             . '<input class="form-control" autocomplete="username" id="identifiant" name="identifiant" required value="' . self::e($values['identifiant']) . '"></div>'
             . '<div class="col-12">'
             . '<label class="form-label" for="mot_de_passe">Mot de passe</label>'
             . '<input class="form-control" type="password" autocomplete="current-password" id="mot_de_passe" name="mot_de_passe" required></div>'
-            . '<div class="col-12 d-flex flex-wrap gap-2">'
-            . '<button class="btn tdw-btn-primary" type="submit">Se connecter</button>'
-            . '<a class="btn tdw-btn-outline" href="' . self::e(self::url('auth', 'register')) . '">Créer un compte chercheur</a></div></form>';
+            . '<div class="col-12 tdw-login-actions">'
+            . '<button class="btn tdw-btn-primary" type="submit">Ouvrir ma session</button>'
+            . '<a class="btn tdw-btn-outline" href="' . self::e(self::url('auth', 'register')) . '">Créer un compte</a></div></form></div>';
         $this->shell('Connexion', $body);
     }
     public function renderRegister(array $v, array $etabs, array $domains): void

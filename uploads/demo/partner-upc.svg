@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <circle cx="80" cy="80" r="80" fill="#007BC0"/>
+  <circle cx="80" cy="80" r="70" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-opacity="0.75"/>
+  <g fill="#FFFFFF">
+    <circle cx="64" cy="42" r="4"/><circle cx="80" cy="42" r="4"/><circle cx="96" cy="42" r="4"/>
+    <circle cx="64" cy="55" r="4"/><circle cx="80" cy="55" r="4"/><circle cx="96" cy="55" r="4"/>
+  </g>
+  <text x="80" y="102" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="1" fill="#FFFFFF">UPC</text>
+  <text x="80" y="122" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="10.5" font-weight="600" letter-spacing="1.8" fill="#DDF1FF">BARCELONA</text>
+</svg>

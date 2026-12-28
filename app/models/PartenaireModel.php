@@ -50,17 +50,29 @@ class PartenaireModel extends Model
         $stats = $this->fetchOne('SELECT COUNT(DISTINCT p.id_partenaire) AS total,
             COUNT(DISTINCT p.id_pays) AS pays, COUNT(DISTINCT pr.id_projet) AS projets' . $base, $params);
         $rows = $this->fetchAll(
-            'SELECT p.id_partenaire, p.nom, p.ville, p.type_partenaire, p.site_web,
+            'SELECT p.id_partenaire, p.nom, p.ville, p.type_partenaire, p.site_web, p.logo,
                     pa.nom AS pays_nom, pa.code_iso3, c.nom AS continent_nom,
                     COUNT(DISTINCT pr.id_projet) AS projets_count,
                     COUNT(DISTINCT CASE WHEN pr.date_soumission IS NOT NULL THEN pr.id_projet END) AS soumis_count,
                     COUNT(DISTINCT CASE WHEN st.code = \'accepte\' THEN pp.id_projet END) AS acceptes_count' . $base . '
-             GROUP BY p.id_partenaire, p.nom, p.ville, p.type_partenaire, p.site_web,
+             GROUP BY p.id_partenaire, p.nom, p.ville, p.type_partenaire, p.site_web, p.logo,
                       pa.nom, pa.code_iso3, c.nom
              ORDER BY projets_count DESC, p.nom ASC',
             $params
         );
         return ['lignes' => $rows, 'stats' => $stats];
+    }
+
+    public function vitrine(): array
+    {
+        return $this->fetchAll(
+            'SELECT p.id_partenaire, p.nom, p.site_web, p.logo, pa.nom AS pays_nom
+             FROM partenaire p
+             INNER JOIN pays pa ON pa.id_pays = p.id_pays
+             WHERE p.archived_at IS NULL AND p.logo IS NOT NULL AND p.logo <> :vide
+             ORDER BY p.nom ASC',
+            [':vide' => '']
+        );
     }
 
     public function paysCarte(): array

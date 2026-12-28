@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <circle cx="80" cy="80" r="80" fill="#FFFFFF"/>
+  <circle cx="80" cy="80" r="73" fill="none" stroke="#0065BD" stroke-width="4"/>
+  <path d="M32 62 H64 V70 H52 V98 H44 V70 H32 Z M68 62 H76 V90 H90 V62 H98 V98 H68 Z M102 62 H130 V98 H122 V70 H118 V98 H112 V70 H108 V98 H102 Z" fill="#0065BD"/>
+  <text x="80" y="120" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="11" font-weight="700" letter-spacing="2" fill="#0065BD">MÜNCHEN</text>
+</svg>

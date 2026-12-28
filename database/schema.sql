@@ -282,6 +282,7 @@ CREATE TABLE `partenaire` (
     `etablissement_associe` VARCHAR(180) DEFAULT NULL,
     `type_partenaire` VARCHAR(60) NOT NULL DEFAULT 'Université',
     `site_web` VARCHAR(255) DEFAULT NULL,
+    `logo` VARCHAR(255) DEFAULT NULL,
     `latitude` DECIMAL(9,6) DEFAULT NULL,
     `longitude` DECIMAL(9,6) DEFAULT NULL,
     `archived_at` DATETIME DEFAULT NULL,

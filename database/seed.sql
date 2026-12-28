@@ -171,14 +171,18 @@ INSERT INTO `courriel_simulation` (`id_courriel`, `destinataire`, `sujet`, `corp
 (2, 'n_meziane@esi.dz', 'Adresse électronique confirmée — Adhésion ESI en attente de validation', '<p>Votre adresse institutionnelle <strong>n_meziane@esi.dz</strong> a bien été confirmée dans le délai de 24 heures. Votre rattachement à l''ESI est en attente d''approbation par le gestionnaire.</p>', 'index.php?c=auth&a=login', 'confirmation', 1, '2026-12-24 14:10:00'),
 (3, 'gest_relex@esi.dz', 'Nouvelle demande d''adhésion chercheur à approuver — Dr Nassim Meziane', '<p>Le chercheur <strong>Nassim Meziane</strong> (n_meziane@esi.dz) a confirmé son adresse institutionnelle et sollicite son rattachement à l''ESI.</p>', 'index.php?c=auth&a=adhesions', 'approbation_requise', 0, '2026-12-24 14:11:00');
 
--- 18. Partenaires internationaux (6 occurrences, dont 2 universités suédoises pour l'exemple du sujet)
-INSERT INTO `partenaire` (`id_partenaire`, `nom`, `nom_normalise`, `id_pays`, `ville`, `etablissement_associe`, `type_partenaire`, `site_web`, `latitude`, `longitude`) VALUES
-(1, 'KTH Royal Institute of Technology', 'kth royal institute of technology', 1, 'Stockholm', 'School of Electrical Engineering and Computer Science', 'Université', 'https://www.kth.se', 59.349809, 18.070257),
-(2, 'Lund University', 'lund university', 1, 'Lund', 'Faculty of Engineering (LTH)', 'Université', 'https://www.lu.se', 55.711948, 13.203493),
-(3, 'Sorbonne Université', 'sorbonne université', 2, 'Paris', 'LIP6 — Laboratoire d''Informatique de Paris 6', 'Université', 'https://www.sorbonne-universite.fr', 48.846910, 2.356090),
-(4, 'Universitat Politècnica de Catalunya', 'universitat politècnica de catalunya', 3, 'Barcelone', 'Barcelona Supercomputing Center Consortium', 'Université', 'https://www.upc.edu', 41.388960, 2.113090),
-(5, 'Technical University of Munich', 'technical university of munich', 4, 'Munich', 'TUM School of Computation, Information and Technology', 'Université', 'https://www.tum.de', 48.149660, 11.567790),
-(6, 'Université de Tunis El Manar', 'université de tunis el manar', 6, 'Tunis', 'École Nationale d''Ingénieurs de Tunis (ENIT)', 'Université', 'https://www.utm.rnu.tn', 36.831110, 10.147220);
+-- 18. Partenaires internationaux (10 occurrences avec logos ronds dédiés à la vitrine interactive)
+INSERT INTO `partenaire` (`id_partenaire`, `nom`, `nom_normalise`, `id_pays`, `ville`, `etablissement_associe`, `type_partenaire`, `site_web`, `logo`, `latitude`, `longitude`) VALUES
+(1, 'KTH Royal Institute of Technology', 'kth royal institute of technology', 1, 'Stockholm', 'School of Electrical Engineering and Computer Science', 'Université', 'https://www.kth.se', 'uploads/demo/partner-kth.svg', 59.349809, 18.070257),
+(2, 'Lund University', 'lund university', 1, 'Lund', 'Faculty of Engineering (LTH)', 'Université', 'https://www.lu.se', 'uploads/demo/partner-lund.svg', 55.711948, 13.203493),
+(3, 'Sorbonne Université', 'sorbonne université', 2, 'Paris', 'LIP6 — Laboratoire d''Informatique de Paris 6', 'Université', 'https://www.sorbonne-universite.fr', 'uploads/demo/partner-sorbonne.svg', 48.846910, 2.356090),
+(4, 'Universitat Politècnica de Catalunya', 'universitat politècnica de catalunya', 3, 'Barcelone', 'Barcelona Supercomputing Center Consortium', 'Université', 'https://www.upc.edu', 'uploads/demo/partner-upc.svg', 41.388960, 2.113090),
+(5, 'Technical University of Munich', 'technical university of munich', 4, 'Munich', 'TUM School of Computation, Information and Technology', 'Université', 'https://www.tum.de', 'uploads/demo/partner-tum.svg', 48.149660, 11.567790),
+(6, 'Université de Tunis El Manar', 'université de tunis el manar', 6, 'Tunis', 'École Nationale d''Ingénieurs de Tunis (ENIT)', 'Université', 'https://www.utm.rnu.tn', 'uploads/demo/partner-utm.svg', 36.831110, 10.147220),
+(7, 'Politecnico di Milano', 'politecnico di milano', 5, 'Milan', 'Dipartimento di Elettronica, Informazione e Bioingegneria', 'Université', 'https://www.polimi.it', 'uploads/demo/partner-polimi.svg', 45.478100, 9.227250),
+(8, 'Université de Montréal', 'université de montréal', 7, 'Montréal', 'Mila — Institut québécois d''intelligence artificielle', 'Université', 'https://www.umontreal.ca', 'uploads/demo/partner-udem.svg', 45.504800, -73.613200),
+(9, 'The University of Tokyo', 'the university of tokyo', 8, 'Tokyo', 'Graduate School of Information Science and Technology', 'Université', 'https://www.u-tokyo.ac.jp', 'uploads/demo/partner-utokyo.svg', 35.712678, 139.761989),
+(10, 'Centre National de la Recherche Scientifique', 'centre national de la recherche scientifique', 2, 'Paris', 'INS2I — Institut des sciences de l''information', 'Organisme de recherche', 'https://www.cnrs.fr', 'uploads/demo/partner-cnrs.svg', 48.847600, 2.264300);
 
 -- 19. Projets universitaires (7 occurrences couvrant tout le cycle de vie + projet confidentiel + mobilité ECM)
 INSERT INTO `projet` (`id_projet`, `code_interne`, `titre`, `acronyme`, `resume`, `id_portee`, `id_nature`, `id_programme`, `id_appel`, `id_etablissement`, `id_porteur`, `id_statut`, `est_confidentiel`, `officiellement_assigne`, `assigne_par`, `assigne_le`, `mode_declaration`, `budget_estime`, `devise`, `date_intention`, `date_soumission`, `date_decision_attendue`, `date_decision`, `date_debut`, `date_fin`) VALUES
@@ -285,16 +289,16 @@ INSERT INTO `menu_navigation` (`id_menu`, `id_parent`, `titre`, `url`, `ordre`, 
 
 -- 28. Diapositives du diaporama d'accueil (4 occurrences — conforme à l'Objectif 4 du cours)
 INSERT INTO `diapositive` (`id_diapo`, `titre`, `sous_titre`, `chemin_image`, `lien_cible`, `ordre`, `actif`) VALUES
-(1, 'Coopération scientifique internationale', 'Suivi consolidé des projets conjoints des établissements universitaires algériens sur cinq continents.', 'uploads/demo/slide1_cooperation.svg', 'index.php#section-projets', 1, 1),
-(2, 'Campagne 2027 des appels à projets', 'Accompagnement du dépôt d''intention jusqu''à la décision finale des organismes partenaires.', 'uploads/demo/slide2_horizon_prima.svg', 'index.php#section-appels', 2, 1),
-(3, 'Maillage national des établissements', 'Espaces dédiés aux chercheurs et aux gestionnaires des universités et écoles supérieures.', 'uploads/demo/slide3_reseau_universitaire.svg', 'index.php#section-apropos', 3, 1),
-(4, 'Pilotage ministériel par la donnée', 'Tableaux de bord nationaux, analyse des causes de refus et cartographie mondiale interactive.', 'uploads/demo/slide4_pilotage_national.svg', 'index.php?c=auth&a=login', 4, 1);
+(1, 'Coopération scientifique internationale', 'Suivi consolidé des projets conjoints des établissements universitaires algériens sur cinq continents.', 'uploads/demo/slide1_cooperation.jpg', 'index.php#section-projets', 1, 1),
+(2, 'Campagne 2027 des appels à projets', 'Accompagnement du dépôt d''intention jusqu''à la décision finale des organismes partenaires.', 'uploads/demo/slide2_horizon_prima.jpg', 'index.php#section-appels', 2, 1),
+(3, 'Maillage national des établissements', 'Espaces dédiés aux chercheurs et aux gestionnaires des universités et écoles supérieures.', 'uploads/demo/slide3_reseau_universitaire.jpg', 'index.php#section-apropos', 3, 1),
+(4, 'Pilotage ministériel par la donnée', 'Tableaux de bord nationaux, analyse des causes de refus et cartographie mondiale interactive.', 'uploads/demo/slide4_pilotage_national.jpg', 'index.php?c=auth&a=login', 4, 1);
 
 -- 29. Actualités dynamiques de la page d'accueil (3 occurrences)
 INSERT INTO `actualite` (`id_actualite`, `titre`, `resume`, `contenu`, `chemin_image`, `date_publication`, `publie`) VALUES
-(1, 'Ouverture de la campagne Horizon Europe 2027 — Cluster Numérique & Santé', 'Les équipes de recherche algériennes peuvent déclarer leurs intentions et besoins de partenariat jusqu''au 20 mars 2027.', 'La Direction générale de la recherche scientifique invite les laboratoires universitaires à enregistrer leurs intentions de soumission dès la phase de montage afin de faciliter la recherche de partenaires européens.', 'uploads/demo/actu_1.svg', '2026-12-12', 1),
-(2, 'Bilan PRIMA Méditerranée : progression des consortiums pilotés par l''Algérie', 'Quatorze projets impliquant l''USTHB, l''UFMC1 et l''Université d''Oran 1 ont franchi l''évaluation scientifique.', 'Les thématiques liées à l''irrigation sobre et à l''adaptation climatique enregistrent un taux d''acceptation supérieur à la moyenne régionale.', 'uploads/demo/actu_2.svg', '2026-12-04', 1),
-(3, 'Nouveaux accords de mobilité Erasmus+ ICM avec les universités suédoises', 'L''ESI Alger et l''ESTIN Béjaïa ouvrent les candidatures doctorales conjointes avec KTH Stockholm et Lund University.', 'Pour les projets relevant de la mobilité internationale de crédits (ECM), l''estimation budgétaire reste facultative lors du dépôt sur la plateforme.', 'uploads/demo/actu_3.svg', '2026-11-26', 1);
+(1, 'Ouverture de la campagne Horizon Europe 2027 — Cluster Numérique & Santé', 'Les équipes de recherche algériennes peuvent déclarer leurs intentions et besoins de partenariat jusqu''au 20 mars 2027.', 'La Direction générale de la recherche scientifique invite les laboratoires universitaires à enregistrer leurs intentions de soumission dès la phase de montage afin de faciliter la recherche de partenaires européens.', 'uploads/demo/actu_1.jpg', '2026-12-12', 1),
+(2, 'Bilan PRIMA Méditerranée : progression des consortiums pilotés par l''Algérie', 'Quatorze projets impliquant l''USTHB, l''UFMC1 et l''Université d''Oran 1 ont franchi l''évaluation scientifique.', 'Les thématiques liées à l''irrigation sobre et à l''adaptation climatique enregistrent un taux d''acceptation supérieur à la moyenne régionale.', 'uploads/demo/actu_2.jpg', '2026-12-04', 1),
+(3, 'Nouveaux accords de mobilité Erasmus+ ICM avec les universités suédoises', 'L''ESI Alger et l''ESTIN Béjaïa ouvrent les candidatures doctorales conjointes avec KTH Stockholm et Lund University.', 'Pour les projets relevant de la mobilité internationale de crédits (ECM), l''estimation budgétaire reste facultative lors du dépôt sur la plateforme.', 'uploads/demo/actu_3.jpg', '2026-11-26', 1);
 
 INSERT INTO page_publique (titre, contenu, ordre, publie) VALUES
 ('Déclarer une intention', 'Dans « Mon espace », choisissez « Déclarer un dossier ». Indiquez le titre, la portée et la nature du projet. Pour une idée confidentielle, attendez son assignation officielle avant de compléter le dossier.', 1, 1),
@@ -306,7 +310,7 @@ INSERT INTO parametre_site (cle,valeur,description) VALUES
 ('couleur_principale','#0f2336','couleur principale'),
 ('couleur_action','#0b6e4f','couleur action'),
 ('limite_actualites','3','limite actualites'),
-('logo_site','','logo site'),
+('logo_site','uploads/demo/logo_site.png','logo site'),
 ('lib_contact','Contact national','Libellé du pied de page'),
 ('lib_standard','Standard','Libellé du pied de page'),
 ('lib_pays','Algérie','Libellé du pied de page'),
@@ -324,6 +328,7 @@ INSERT INTO parametre_site (cle,valeur,description) VALUES
 ('lib_mobilite','Voir les projets de mobilité','Libellé accueil'),
 ('lib_tous_appels','Tous les appels ouverts','Libellé accueil'),
 ('lib_tous_projets','Tous les projets','Libellé accueil'),
+('lib_titre_partenaires','Partenaires internationaux','Libellé accueil'),
 ('lib_actualiser','Actualiser','Libellé accueil'),
 ('lib_sans_actualite','Aucune actualité publiée.','Libellé accueil'),
 ('lib_retour','Retour à l’accueil','Libellé accueil'),

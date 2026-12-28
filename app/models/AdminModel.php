@@ -27,12 +27,14 @@ class AdminModel extends Model
         'wilaya' => ['Wilayas', 'id_wilaya', ['code','nom','id_region'], ['nom','code','id_region']],
         'etablissement' => ['Établissements', 'id_etablissement',
             ['nom','sigle','type_etab','id_wilaya','logo','archived_at'], ['nom','sigle','id_wilaya']],
+        'partenaire' => ['Partenaires', 'id_partenaire',
+            ['nom','id_pays','ville','etablissement_associe','type_partenaire','site_web','logo','archived_at'], ['logo','nom','id_pays','site_web']],
         'continent' => ['Continents', 'id_continent', ['code','nom'], ['nom','code']],
         'pays' => ['Pays', 'id_pays', ['nom','code_iso3','code_iso2','id_continent','latitude','longitude'], ['nom','code_iso3','id_continent']],
         'cause_echec' => ['Causes d’échec', 'id_cause', ['code','libelle','categorie','description'], ['libelle','categorie']],
         'type_besoin' => ['Besoins', 'id_type_besoin', ['code','libelle','description'], ['libelle','code']],
     ];
-    public const PUBLICATIONS = ['actualite','diapositive','menu_navigation','page_publique'];
+    public const PUBLICATIONS = ['actualite','diapositive','partenaire','menu_navigation','page_publique'];
 
     public function lignes(string $table): array
     {
@@ -62,6 +64,7 @@ class AdminModel extends Model
             'id_portee' => 'SELECT id_portee AS id, libelle AS nom FROM portee_projet',
             'id_wilaya' => 'SELECT id_wilaya AS id, nom FROM wilaya',
             'id_continent' => 'SELECT id_continent AS id, nom FROM continent',
+            'id_pays' => 'SELECT id_pays AS id, nom FROM pays',
             'id_region' => 'SELECT id_region AS id, nom FROM region',
         ];
         foreach (self::SECTIONS[$table][2] as $champ) {
@@ -80,6 +83,10 @@ class AdminModel extends Model
     public function enregistrer(string $table, int $id, array $data): void
     {
         [, $cle, $champs] = self::SECTIONS[$table];
+        if ($table === 'partenaire') {
+            $champs[] = 'nom_normalise';
+            $data['nom_normalise'] = FormatHelper::normaliserTexte((string) ($data['nom'] ?? ''));
+        }
         if ($table === 'menu_navigation') {
             $champs[] = 'espace';
             $data['espace'] = 'public';
@@ -92,6 +99,19 @@ class AdminModel extends Model
             $sql = "INSERT INTO $table (" . implode(',', $champs) . ') VALUES (:' . implode(',:', $champs) . ')';
             $this->executeStatement($sql, $data);
         }
+    }
+
+    public function basculerArchivage(string $table, int $id, bool $archiver): void
+    {
+        [, $cle, $champs] = self::SECTIONS[$table];
+        if (!in_array('archived_at', $champs, true)) {
+            return;
+        }
+        $etat = $archiver ? date('Y-m-d H:i:s') : null;
+        $this->executeStatement("UPDATE $table SET archived_at = :etat WHERE $cle = :id", [
+            'etat' => $etat,
+            'id' => $id,
+        ]);
     }
 
     public function parametres(array $values): void

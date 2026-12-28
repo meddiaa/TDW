@@ -1,37 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" width="1600" height="520">
-  <rect width="1600" height="520" fill="#0F2336"/>
-  <rect x="0" y="0" width="1600" height="10" fill="#0B6E4F"/>
-  <g opacity="0.16" stroke="#7CC6FE" stroke-width="1.5" fill="none">
-    <circle cx="1240" cy="260" r="210"/>
-    <circle cx="1240" cy="260" r="145"/>
-    <circle cx="1240" cy="260" r="80"/>
-    <line x1="980" y1="260" x2="1500" y2="260"/>
-    <line x1="1240" y1="30" x2="1240" y2="490"/>
-    <path d="M1060 150 Q1240 60 1420 170"/>
-    <path d="M1050 360 Q1240 440 1430 340"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" width="1000" height="400">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1E30"/>
+      <stop offset="100%" stop-color="#13314C"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="400" fill="url(#bg1)"/>
+  <rect x="0" y="0" width="1000" height="6" fill="#0B6E4F"/>
+
+  <!-- Left KPI & Programme Cards -->
+  <rect x="52" y="44" width="144" height="30" rx="4" fill="#0B6E4F"/>
+  <text x="124" y="64" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" text-anchor="middle">MESRS · Algérie</text>
+
+  <text x="52" y="122" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="700">Consortiums &amp; mobilité internationale</text>
+  <text x="52" y="156" fill="#B8CADE" font-family="Segoe UI, Arial, sans-serif" font-size="15">Interconnexion des laboratoires algériens avec les pôles partenaires</text>
+  <text x="52" y="180" fill="#B8CADE" font-family="Segoe UI, Arial, sans-serif" font-size="15">européens, méditerranéens et internationaux.</text>
+
+  <rect x="52" y="216" width="236" height="80" rx="8" fill="#132D46" stroke="#284B6B"/>
+  <text x="72" y="246" fill="#94B0C9" font-family="Segoe UI, Arial, sans-serif" font-size="13">Programmes suivis</text>
+  <text x="72" y="274" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700">Horizon · PRIMA · Tassili</text>
+
+  <rect x="304" y="216" width="224" height="80" rx="8" fill="#132D46" stroke="#284B6B"/>
+  <text x="324" y="246" fill="#94B0C9" font-family="Segoe UI, Arial, sans-serif" font-size="13">Établissements pilotes</text>
+  <text x="324" y="274" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700">ESI · ESTIN · USTHB</text>
+
+  <g fill="#8FB0CA" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+    <circle cx="60" cy="336" r="5" fill="#0B6E4F"/>
+    <text x="74" y="341">Hub national Alger</text>
+    <circle cx="222" cy="336" r="5" fill="#B8860B"/>
+    <text x="236" y="341">Liaisons bilatérales actives</text>
   </g>
-  <g fill="#0B6E4F">
-    <circle cx="1170" cy="295" r="9"/>
-    <circle cx="1235" cy="150" r="8"/>
-    <circle cx="1310" cy="210" r="7"/>
-    <circle cx="1135" cy="205" r="7"/>
-    <circle cx="1355" cy="310" r="7"/>
+
+  <!-- Right Unclipped Network Globe Diagram -->
+  <g transform="translate(768, 204)">
+    <g stroke="#7CC6FE" stroke-opacity="0.22" stroke-width="1.4" fill="none">
+      <circle cx="0" cy="0" r="154"/>
+      <circle cx="0" cy="0" r="108"/>
+      <circle cx="0" cy="0" r="60"/>
+      <ellipse cx="0" cy="0" rx="154" ry="56"/>
+      <ellipse cx="0" cy="0" rx="64" ry="154"/>
+      <line x1="-172" y1="0" x2="172" y2="0"/>
+      <line x1="0" y1="-172" x2="0" y2="172"/>
+    </g>
+    <g stroke="#B8860B" stroke-width="2.2" fill="none" opacity="0.92">
+      <path d="M-42 28 Q-24 -42 18 -96"/>
+      <path d="M-42 28 Q34 -18 88 -48"/>
+      <path d="M-42 28 Q-84 -12 -96 -58"/>
+      <path d="M-42 28 Q44 58 112 44"/>
+      <path d="M-42 28 Q-12 88 34 114"/>
+    </g>
+    <circle cx="-42" cy="28" r="13" fill="#0B6E4F" fill-opacity="0.32"/>
+    <circle cx="-42" cy="28" r="7.5" fill="#17B978" stroke="#FFFFFF" stroke-width="1.5"/>
+    <circle cx="18" cy="-96" r="6" fill="#B8860B"/>
+    <circle cx="88" cy="-48" r="6" fill="#B8860B"/>
+    <circle cx="-96" cy="-58" r="5.5" fill="#7CC6FE"/>
+    <circle cx="112" cy="44" r="6" fill="#B8860B"/>
+    <circle cx="34" cy="114" r="5.5" fill="#7CC6FE"/>
   </g>
-  <g stroke="#B8860B" stroke-width="2" fill="none" opacity="0.85">
-    <path d="M1170 295 Q1190 210 1235 150"/>
-    <path d="M1170 295 Q1250 245 1310 210"/>
-    <path d="M1170 295 Q1140 250 1135 205"/>
-    <path d="M1170 295 Q1270 315 1355 310"/>
-  </g>
-  <rect x="96" y="96" width="128" height="32" rx="4" fill="#0B6E4F"/>
-  <text x="160" y="118" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="middle">MESRS Algérie</text>
-  <text x="96" y="198" fill="#FFFFFF" font-family="Georgia, serif" font-size="46" font-weight="700">Coopération scientifique internationale</text>
-  <text x="96" y="256" fill="#D5DFE8" font-family="Segoe UI, Arial, sans-serif" font-size="22">Suivi consolidé des projets conjoints entre les établissements universitaires</text>
-  <text x="96" y="290" fill="#D5DFE8" font-family="Segoe UI, Arial, sans-serif" font-size="22">algériens et les laboratoires partenaires à travers cinq continents.</text>
-  <rect x="96" y="346" width="250" height="72" rx="6" fill="#16324C" stroke="#294D6E"/>
-  <text x="118" y="376" fill="#9FB6CC" font-family="Segoe UI, Arial, sans-serif" font-size="14">Programmes suivis</text>
-  <text x="118" y="403" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">Horizon · PRIMA · Tassili</text>
-  <rect x="366" y="346" width="250" height="72" rx="6" fill="#16324C" stroke="#294D6E"/>
-  <text x="388" y="376" fill="#9FB6CC" font-family="Segoe UI, Arial, sans-serif" font-size="14">Établissements pilotes</text>
-  <text x="388" y="403" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">ESI · ESTIN · USTHB</text>
 </svg>

@@ -7,13 +7,15 @@
 .gestion-champ input, .gestion-champ select, .gestion-champ textarea { min-height: 2.75rem; min-width: 0; }
 .gestion-champ select { appearance: auto; }
 .gestion-champ video, .gestion-apercu { max-width: 100%; max-height: 9rem; object-fit: contain; }
+.gestion-logo-rond { width: 2.6rem; height: 2.6rem; border-radius: 50%; object-fit: contain; background: #fff; border: 1px solid var(--border-rule); display: block; }
 .gestion-large, .gestion small { font-size: .9rem; color: var(--ink-muted); }
 .gestion small { display: block; overflow-wrap: anywhere; }
 .gestion-filtres { grid-template-columns: repeat(4,minmax(0,1fr)); align-items: end; gap: .8rem; padding: 1.1rem; border-block: 1px solid var(--border-rule); background: white; }
 .gestion-filtres label:first-of-type { grid-column: span 2; }
 .gestion-actions, .gestion-barre, .gestion-exemple { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .gestion-barre { justify-content: space-between; margin: 1rem 0; }
-.gestion td .btn { font-size: .85rem; padding: .38rem .6rem; }
+.gestion td .btn { font-size: .85rem; padding: .38rem .6rem; margin: .12rem .2rem .12rem 0; }
+.gestion td:last-child { white-space: nowrap; }
 .gestion-exemple { background: var(--ink-primary); color: white; justify-content: space-between; padding: .75rem 1rem; }
 .gestion-exemple span { background: var(--civic-emerald); padding: .45rem .8rem; border-radius: 4px; }
 .gestion-referentiels { margin: -.6rem 0 1rem; border-bottom: 1px solid var(--border-rule); }

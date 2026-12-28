@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <circle cx="80" cy="80" r="80" fill="#FAF6EE"/>
+  <circle cx="80" cy="80" r="71" fill="none" stroke="#8C5A1C" stroke-width="4"/>
+  <circle cx="80" cy="80" r="63" fill="none" stroke="#0E3A5D" stroke-width="1.5"/>
+  <path d="M58 50 Q80 40 102 50 L102 64 Q80 56 58 64 Z" fill="#0E3A5D"/>
+  <line x1="80" y1="45" x2="80" y2="61" stroke="#FAF6EE" stroke-width="2"/>
+  <text x="80" y="97" text-anchor="middle" font-family="Georgia,Times New Roman,serif" font-size="32" font-weight="700" letter-spacing="1" fill="#0E3A5D">LUND</text>
+  <text x="80" y="117" text-anchor="middle" font-family="Georgia,serif" font-size="11" font-weight="700" letter-spacing="2.2" fill="#8C5A1C">1666</text>
+</svg>

@@ -21,15 +21,14 @@ class NavbarView extends View
     {
         $homeUrl = self::e(self::url('accueil', 'index'));
 
-        $html = '<header class="tdw-navbar-sticky">';
-        $html .= '<div class="tdw-navbar-inner">';
-
-        // Marque institutionnelle
-        $html .= '<a href="' . $homeUrl . '" class="tdw-brand-link">';
+        $html = '<div class="tdw-public-topbar"><div class="tdw-public-topbar-inner">';
+        $html .= '<a href="' . $homeUrl . '" class="tdw-public-brand">';
         $html .= empty($this->params['logo_site']) ? '<span class="tdw-brand-mark">' . self::e($this->params['lib_marque']) . '</span>'
-            : '<img src="' . self::e($this->params['logo_site']) . '" alt="" height="36">';
-        $html .= '<span>' . self::e($this->params['nom_court'] ?? 'Projets Universitaires DZ') . '</span>';
-        $html .= '</a>';
+            : '<img src="' . self::e($this->params['logo_site']) . '" alt="Logo de la plateforme" height="48">';
+        $html .= '<span>' . self::e($this->params['nom_court'] ?? 'Projets Universitaires DZ') . '</span></a>';
+        $html .= '</div></div>';
+        $html .= '<header class="tdw-navbar-sticky">';
+        $html .= '<div class="tdw-navbar-inner">';
 
         // Menu horizontal dynamique à 2 niveaux (sous-menus affichés au survol CSS :hover)
         $html .= '<button class="btn btn-outline-light tdw-menu-toggle" aria-expanded="false" aria-controls="navigation">' . self::e($this->params['lib_menu']) . '</button>';
@@ -39,6 +38,11 @@ class NavbarView extends View
         foreach ($this->menuArbre as $item) {
             $titre = self::e($item['titre']);
             $url = self::e($item['url']);
+            $pages = ['Appels' => 'appels', 'Projets' => 'projets', 'Mobilité' => 'mobilite',
+                'À propos' => 'apropos', 'Contact' => 'contact'];
+            if (isset($pages[$item['titre']])) {
+                $url = self::e(self::url('accueil', 'section', ['section' => $pages[$item['titre']]]));
+            }
             $enfants = $item['enfants'] ?? [];
             $hasChildren = !empty($enfants);
 
@@ -52,7 +56,12 @@ class NavbarView extends View
             if ($hasChildren) {
                 $html .= '<ul class="tdw-sous-menu">';
                 foreach ($enfants as $enfant) {
-                    $html .= '<li><a href="' . self::e($enfant['url']) . '">' . self::e($enfant['titre']) . '</a></li>';
+                    parse_str((string) parse_url($enfant['url'], PHP_URL_QUERY), $childParams);
+                    unset($childParams['c'], $childParams['a']);
+                    $childUrl = $item['titre'] === 'Appels' ? self::url('accueil', 'section', ['section' => 'appels'] + $childParams)
+                        : ($item['titre'] === 'Projets' ? self::url('accueil', 'section', ['section' => 'projets'])
+                        : self::url('accueil', 'section', ['section' => 'mobilite'] + $childParams));
+                    $html .= '<li><a href="' . self::e($childUrl) . '">' . self::e($enfant['titre']) . '</a></li>';
                 }
                 $html .= '</ul>';
             }
@@ -61,7 +70,7 @@ class NavbarView extends View
         }
 
         $html .= '</ul>';
-        $html .= '</nav>';
+        $html .= '</nav></div>';
 
         $html .= '<div class="tdw-nav-actions">';
         if (Auth::check()) {
@@ -82,7 +91,6 @@ class NavbarView extends View
             $html .= '<a href="' . $registerUrl . '" class="tdw-nav-btn-cta">' . self::e($this->params['lib_inscription']) . '</a>';
         }
 
-        $html .= '</div>';
         $html .= '</div>';
         $html .= '</div></header>';
 

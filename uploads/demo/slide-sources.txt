@@ -1,0 +1,22 @@
+Images téléchargées depuis Unsplash et stockées localement pour que le diaporama fonctionne sans dépendance distante.
+
+slide1_cooperation.jpg
+https://images.unsplash.com/photo-1517245386807-bb43f82c33c4
+
+slide2_horizon_prima.jpg
+https://images.unsplash.com/photo-1551288049-bebda4e38f71
+
+slide3_reseau_universitaire.jpg
+https://images.unsplash.com/photo-1523240795612-9a054b0db644
+
+slide4_pilotage_national.jpg
+https://images.unsplash.com/photo-1516321318423-f06f85e504b3
+
+actu_1.jpg
+https://images.unsplash.com/photo-1630959305790-4c956ce6c0b6
+
+actu_2.jpg
+https://images.unsplash.com/photo-1757170889407-62fbfa3114c0
+
+actu_3.jpg
+https://images.unsplash.com/photo-1767102060241-130cb9260718
