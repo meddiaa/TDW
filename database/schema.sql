@@ -482,3 +482,32 @@ CREATE TABLE `actualite` (
     `archived_at` DATETIME DEFAULT NULL,
     PRIMARY KEY (`id_actualite`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS `journal_audit` (
+    `id_audit` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `id_utilisateur` INT UNSIGNED DEFAULT NULL,
+    `action` VARCHAR(60) NOT NULL,
+    `description` VARCHAR(255) NOT NULL,
+    `cible_type` VARCHAR(40) DEFAULT NULL,
+    `cible_id` INT UNSIGNED DEFAULT NULL,
+    `adresse_ip` VARCHAR(45) NOT NULL DEFAULT '',
+    `agent` VARCHAR(255) NOT NULL DEFAULT '',
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_audit`),
+    KEY `idx_audit_date` (`created_at`),
+    KEY `idx_audit_action` (`action`),
+    CONSTRAINT `fk_audit_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS `message_contact` (
+    `id_message` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `nom` VARCHAR(120) NOT NULL,
+    `email` VARCHAR(150) NOT NULL,
+    `sujet` VARCHAR(180) NOT NULL,
+    `message` TEXT NOT NULL,
+    `lu` TINYINT(1) NOT NULL DEFAULT 0,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_message`),
+    KEY `idx_message_date` (`created_at`),
+    KEY `idx_message_lu` (`lu`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

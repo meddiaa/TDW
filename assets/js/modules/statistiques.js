@@ -1,4 +1,6 @@
 $(function () {
+    var en = document.documentElement.lang === 'en';
+    var text = function (fr, anglais) { return en ? anglais : fr; };
     var $form = $('#filtres-bilan');
     var $results = $('#resultats-bilan');
     var charts = [];
@@ -10,14 +12,15 @@ $(function () {
         var choix = $form.find('select option:selected').filter(function () {
             return this.value !== '';
         }).map(function () { return this.text; }).get();
-        $toggle.text(choix.length ? 'Filtres · ' + choix.join(' · ') : 'Filtres');
+        $toggle.text(choix.length ? text('Filtres \u00b7 ', 'Filters \u00b7 ') + choix.join(' \u00b7 ') : text('Filtres', 'Filters'));
     }
 
     $toggle.on('click', function () {
         this.setAttribute('aria-expanded', String(this.getAttribute('aria-expanded') !== 'true'));
     });
     libelleFiltres();
-    var colors = ['#284d6c', '#966300', '#0b6e4f', '#a7363d', '#715487'];
+    // Palette complémentaire harmonisée avec la charte marine (#0f2336) et émeraude (#0b6e4f)
+    var colors = ['#1d6f8a', '#d4962a', '#128a65', '#c24148', '#4e6e8a'];
 
     // Les effectifs restent visibles sans survol, y compris sur écran tactile.
     var effectifs = {
@@ -127,29 +130,37 @@ $(function () {
                 this.parentElement.style.height = (40 + spacing * data.labels.length) + 'px';
             }
             data.datasets.forEach(function (series, i) {
-                series.backgroundColor = ring ? [colors[2], colors[3], colors[1]] : colors[i];
-                series.borderColor = ring ? '#ffffff' : colors[i];
+                var c = colors[i % colors.length];
+                series.backgroundColor = ring ? [colors[2], colors[3], colors[1]] : c;
+                series.borderColor = ring ? '#ffffff' : c;
                 series.borderWidth = type === 'bar' ? 0 : 2;
+                if (horizontal) {
+                    series.borderRadius = 6;
+                    series.borderSkipped = false;
+                }
+                if (ring) {
+                    series.hoverOffset = 6;
+                }
                 if (comparaison) series.hidden = i !== mesure;
-                series.maxBarThickness = comparaison ? 16 : 22;
+                series.maxBarThickness = comparaison ? 18 : 24;
             });
             this.parentElement.hidden = false;
             var options = {
                 responsive: true,
                 maintainAspectRatio: false,
                 animation: false,
-                layout: { padding: { right: horizontal ? 36 : 0 } },
+                layout: { padding: { right: horizontal ? 40 : 0 } },
                 indexAxis: horizontal ? 'y' : 'x',
                 plugins: {
                     legend: { position: 'top', display: !comparaison && (ring || data.datasets.length > 1),
-                        labels: { boxWidth: 12, color: '#0f2336' } }
+                        labels: { boxWidth: 12, usePointStyle: true, pointStyle: 'circle', color: '#0f2336' } }
                 }
             };
             if (!ring) {
-                var count = { beginAtZero: true, ticks: { precision: 0 } };
-                var category = { grid: { display: false } };
+                var count = { beginAtZero: true, grid: { color: '#e6edf3' }, border: { display: false }, ticks: { precision: 0, color: '#496177' } };
+                var category = { grid: { display: false }, border: { display: false }, ticks: { color: '#0f2336' } };
                 if (horizontal) {
-                    category.ticks = { autoSkip: false, callback: libelleAxe };
+                    category.ticks = { autoSkip: false, color: '#0f2336', callback: libelleAxe };
                 }
                 options.scales = horizontal ? { x: count, y: category } : { x: category, y: count };
             }
@@ -183,7 +194,7 @@ $(function () {
         var query = values.filter(function (item) {
             return item.name !== 'a' && item.name !== 'c';
         });
-        var $state = $('#etat-bilan').removeClass('visually-hidden').text('Calcul en cours…');
+        var $state = $('#etat-bilan').removeClass('visually-hidden').text(text('Calcul en cours\u2026', 'Calculating\u2026'));
         $form.find('button, select').prop('disabled', true);
         $results.attr('aria-busy', 'true');
         $.ajax({ url: $form.attr('data-url'), data: query, dataType: 'json', timeout: 15000 })
@@ -211,7 +222,7 @@ $(function () {
                     this.href = url.href;
                 });
                 var total = response.data.total;
-                $state.addClass('visually-hidden').text(total + (total === 1 ? ' dossier' : ' dossiers'));
+                $state.addClass('visually-hidden').text(total + (total === 1 ? text(' dossier', ' file') : text(' dossiers', ' files')));
                 initialiser();
             })
             .fail(function (xhr) {

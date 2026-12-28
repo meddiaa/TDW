@@ -68,6 +68,9 @@ class StatistiqueModel extends Model
         if ($vue === 'analyse') {
             return $data + $this->difficultes();
         }
+        if ($vue === 'qualite') {
+            return $data + $this->qualite();
+        }
         $data['programmes'] = $this->repartition("COALESCE(f.nom, 'Sans programme')", 'f.id_programme');
         $data['etablissements'] = $this->repartition('e.sigle', 'e.id_etablissement');
         $data['regions'] = $this->repartition('r.nom', 'r.id_region');
@@ -122,5 +125,156 @@ class StatistiqueModel extends Model
             AND (p.est_confidentiel = 0 OR p.officiellement_assigne = 1)
             ORDER BY x.date_retour DESC, x.id_retour DESC", $this->params);
         return compact('causes', 'comparaison', 'besoins', 'retours');
+    }
+
+    /**
+     * Indicateurs de qualité, complétude et fiabilité des données transmises au ministère.
+     */
+    private function qualite(): array
+    {
+        $delai = (int) (new ContenuModel())->getParametre('delai_retour_jours', '30');
+        $rows = $this->fetchAll(
+            "SELECT p.id_projet, p.code_interne, p.titre, e.id_etablissement, e.sigle,
+                    s.code AS statut_code, s.libelle AS statut_libelle,
+                    p.date_soumission, p.date_decision_attendue, p.updated_at,
+                    p.budget_estime, p.devise,
+                    n.budget_requis,
+                    (p.resume IS NOT NULL AND TRIM(p.resume) <> '') AS a_resume,
+                    (p.id_programme IS NOT NULL) AS a_programme,
+                    (n.budget_requis = 0 OR p.budget_estime IS NOT NULL) AS a_budget,
+                    EXISTS (SELECT 1 FROM membre_projet mp WHERE mp.id_projet = p.id_projet AND mp.archived_at IS NULL) AS a_equipe,
+                    EXISTS (SELECT 1 FROM document_projet dp WHERE dp.id_projet = p.id_projet) AS a_document,
+                    EXISTS (SELECT 1 FROM retour_externe re WHERE re.id_projet = p.id_projet) AS a_retour,
+                    EXISTS (SELECT 1 FROM retour_externe re WHERE re.id_projet = p.id_projet AND re.saisi_par_relais_gestionnaire = 1) AS a_relais,
+                    EXISTS (SELECT 1 FROM projet_cause_echec pc WHERE pc.id_projet = p.id_projet) AS a_cause"
+            . self::BASE
+            . " JOIN nature_projet n ON n.id_nature = p.id_nature "
+            . $this->where
+            . " AND (p.est_confidentiel = 0 OR p.officiellement_assigne = 1)
+             ORDER BY e.sigle, p.code_interne",
+            $this->params
+        );
+
+        $parEtab = [];
+        $alertes = [];
+        $sommeScore = 0;
+        $soumisTotal = 0;
+        $soumisAvecDoc = 0;
+        $retoursEnRetard = 0;
+        $retoursAvecRelais = 0;
+        $retoursTotal = 0;
+        $echecsSansCause = 0;
+        $dossiersInactifs = 0;
+        $today = new DateTimeImmutable('today');
+
+        foreach ($rows as $row) {
+            $etab = (string) $row['sigle'];
+            if (!isset($parEtab[$etab])) {
+                $parEtab[$etab] = [
+                    'sigle' => $etab,
+                    'total' => 0,
+                    'somme' => 0,
+                    'sans_resume' => 0,
+                    'sans_programme' => 0,
+                    'sans_budget' => 0,
+                    'sans_equipe' => 0,
+                    'sans_doc' => 0,
+                    'retards' => 0,
+                ];
+            }
+
+            $manquants = [];
+            $checks = 0;
+            foreach (['a_resume' => 'Résumé', 'a_programme' => 'Programme', 'a_budget' => 'Budget',
+                      'a_equipe' => 'Équipe', 'a_document' => 'Pièce jointe'] as $flag => $libelle) {
+                if (!empty($row[$flag])) {
+                    $checks++;
+                } else {
+                    $manquants[] = $libelle;
+                }
+            }
+            $score = (int) round(($checks / 5) * 100);
+            $sommeScore += $score;
+            $parEtab[$etab]['total']++;
+            $parEtab[$etab]['somme'] += $score;
+            if (!$row['a_resume']) $parEtab[$etab]['sans_resume']++;
+            if (!$row['a_programme']) $parEtab[$etab]['sans_programme']++;
+            if (!$row['a_budget']) $parEtab[$etab]['sans_budget']++;
+            if (!$row['a_equipe']) $parEtab[$etab]['sans_equipe']++;
+            if (!$row['a_document']) $parEtab[$etab]['sans_doc']++;
+
+            if (!empty($row['date_soumission'])) {
+                $soumisTotal++;
+                if ($row['a_document']) $soumisAvecDoc++;
+                if ($row['a_retour']) {
+                    $retoursTotal++;
+                    if ($row['a_relais']) $retoursAvecRelais++;
+                } elseif (in_array($row['statut_code'], ['soumis', 'evaluation'], true)) {
+                    $refDate = $row['date_decision_attendue'] ?: $row['date_soumission'];
+                    $echeance = (new DateTimeImmutable($refDate))->modify('+' . $delai . ' days');
+                    if ($today > $echeance) {
+                        $retoursEnRetard++;
+                        $parEtab[$etab]['retards']++;
+                        $manquants[] = 'Retour en retard';
+                    }
+                }
+            }
+
+            if (in_array($row['statut_code'], ['refuse', 'abandonne'], true) && !$row['a_cause']) {
+                $echecsSansCause++;
+                $manquants[] = 'Cause manquante';
+            }
+
+            if (in_array($row['statut_code'], ['intention', 'brouillon', 'preparation'], true) && !empty($row['updated_at'])) {
+                $maj = new DateTimeImmutable($row['updated_at']);
+                if ((int) $maj->diff($today)->days > 30) {
+                    $dossiersInactifs++;
+                }
+            }
+
+            if ($manquants) {
+                $alertes[] = [
+                    'code' => $row['code_interne'],
+                    'sigle' => $etab,
+                    'titre' => $row['titre'],
+                    'statut' => $row['statut_libelle'],
+                    'score' => $score . ' %',
+                    'manquants' => implode(', ', $manquants),
+                ];
+            }
+        }
+
+        $etabs = [];
+        foreach ($parEtab as $info) {
+            $etabs[] = [
+                'sigle' => $info['sigle'],
+                'total' => $info['total'],
+                'score' => $info['total'] ? (int) round($info['somme'] / $info['total']) : 0,
+                'sans_resume' => $info['sans_resume'],
+                'sans_programme' => $info['sans_programme'],
+                'sans_budget' => $info['sans_budget'],
+                'sans_equipe' => $info['sans_equipe'],
+                'sans_doc' => $info['sans_doc'],
+                'retards' => $info['retards'],
+            ];
+        }
+        usort($etabs, static fn (array $a, array $b): int => $b['score'] <=> $a['score']);
+
+        $nbAudites = count($rows);
+        $resumeQualite = [
+            'audites' => $nbAudites,
+            'score_global' => $nbAudites ? (int) round($sommeScore / $nbAudites) : 0,
+            'taux_doc_soumis' => $soumisTotal ? (int) round(($soumisAvecDoc / $soumisTotal) * 100) : 0,
+            'soumis_avec_doc' => $soumisAvecDoc,
+            'soumis_total' => $soumisTotal,
+            'retours_retard' => $retoursEnRetard,
+            'taux_relais' => $retoursTotal ? (int) round(($retoursAvecRelais / $retoursTotal) * 100) : 0,
+            'retours_relais' => $retoursAvecRelais,
+            'retours_total' => $retoursTotal,
+            'echecs_sans_cause' => $echecsSansCause,
+            'inactifs' => $dossiersInactifs,
+        ];
+
+        return compact('resumeQualite', 'etabs', 'alertes');
     }
 }

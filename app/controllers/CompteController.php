@@ -51,6 +51,7 @@ class CompteController extends Controller
             $this->requireCsrf();
             try {
                 $envoye = $this->enregistrer($model, $user, $etabs, $profil);
+                $this->audit($id ? 'modification_compte' : 'creation_compte', ($id ? 'Modification du compte ' : 'Création du compte ') . strtolower((string) ($_POST['login'] ?? '')) . '.', 'utilisateur', $id ?: null);
                 if ($profil) Auth::login($model->trouverParId($id));
                 $message = $id ? 'Compte mis à jour.' : 'Compte créé.';
                 if (!$id && ($_POST['role'] ?? '') === 'porteur') {
@@ -145,6 +146,9 @@ class CompteController extends Controller
         $operation = $_POST['operation'] ?? '';
         $ok = $this->isPost() && $id > 0 && is_string($operation)
             && (new CompteModel())->changerEtat($id, $operation, Auth::id());
+        if ($ok) {
+            $this->audit('etat_compte', 'Changement d’état du compte : ' . $operation . '.', 'utilisateur', $id);
+        }
         Session::flash($ok ? 'success' : 'error', $ok ? 'État du compte mis à jour.' : 'Action impossible ou compte protégé.');
         $this->redirect(View::url('compte', 'liste', $this->filtres()));
     }

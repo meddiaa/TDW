@@ -1,10 +1,12 @@
 $(function () {
+    var en = document.documentElement.lang === 'en';
+    var text = function (fr, anglais) { return en ? anglais : fr; };
     var element = document.getElementById('carte');
     if (!element || !window.L) return;
     var pays = JSON.parse(element.dataset.pays);
     var iso = element.dataset.iso;
     var points = Object.values(pays);
-    var etat = $('#etat-carte').text('Chargement de la carte…');
+    var etat = $('#etat-carte').text(text('Chargement de la carte\u2026', 'Loading the map\u2026'));
     element.hidden = false;
     $('.atlas-legende').prop('hidden', false);
     var carte = L.map(element, {
@@ -13,8 +15,8 @@ $(function () {
     });
     carte.attributionControl.setPrefix(false);
     carte.attributionControl.addAttribution('Natural Earth');
-    $('.leaflet-control-zoom-in').attr({ title: 'Zoom avant', 'aria-label': 'Zoom avant' });
-    $('.leaflet-control-zoom-out').attr({ title: 'Zoom arrière', 'aria-label': 'Zoom arrière' });
+    $('.leaflet-control-zoom-in').attr({ title: text('Zoom avant', 'Zoom in'), 'aria-label': text('Zoom avant', 'Zoom in') });
+    $('.leaflet-control-zoom-out').attr({ title: text('Zoom arri\\u00e8re', 'Zoom out'), 'aria-label': text('Zoom arri\\u00e8re', 'Zoom out') });
 
     function position(p) {
         return [Number(p.latitude), Number(p.longitude)];
@@ -47,7 +49,7 @@ $(function () {
         if (carte.hasLayer(tuiles)) {
             carte.removeLayer(tuiles);
             $('#fond-osm').prop('checked', false);
-            etat.text('Fond OpenStreetMap indisponible. Carte locale affichée.');
+            etat.text(text('Fond OpenStreetMap indisponible. Carte locale affich\u00e9e.', 'OpenStreetMap layer unavailable. Local map displayed.'));
         }
     });
 
@@ -96,10 +98,19 @@ $(function () {
 
     $.getJSON('assets/data/ne_110m_admin_0_countries.geojson')
         .done(function (geo) {
+            // La couche Natural Earth contient les deux entités. On retire le polygone ISR et conserve PSE, identifié comme Palestine.
+            geo.features = geo.features.filter(function (feature) {
+                var props = feature.properties || {};
+                return props.ADM0_A3 !== 'ISR' && props.ISO_A3 !== 'ISR';
+            });
             var limites = L.geoJSON(geo, {
                 style: style,
                 onEachFeature: function (feature, layer) {
                     var p = partenaire(feature);
+                    var props = feature.properties || {};
+                    if (props.ADM0_A3 === 'PSX' || props.ISO_A3 === 'PSE') {
+                        layer.bindTooltip('Palestine', { permanent: true, direction: 'right', offset: [4, 0] });
+                    }
                     if (!p) {
                         layer.options.interactive = false;
                         return;
@@ -122,6 +133,6 @@ $(function () {
             etat.text('');
         })
         .fail(function () {
-            etat.text('Contours indisponibles. Utilisez les repères ou la liste des pays.');
+            etat.text(text('Contours indisponibles. Utilisez les rep\u00e8res ou la liste des pays.', 'Boundaries unavailable. Use the markers or the country list.'));
         });
 });

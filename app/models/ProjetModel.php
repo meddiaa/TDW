@@ -18,7 +18,6 @@ class ProjetModel extends Model
         $conditions = [
             'p.archived_at IS NULL',
             'p.est_confidentiel = 0',
-            'mp.archived_at IS NULL',
         ];
         $params = [];
 
@@ -44,9 +43,13 @@ class ProjetModel extends Model
                     po.libelle AS portee_libelle,
                     na.libelle AS nature_libelle,
                     st.libelle AS statut_libelle, st.couleur_badge,
-                    mp.id_membre, mp.nom_complet, mp.grade, mp.role_projet, mp.etablissement_origine
-             FROM membre_projet mp
-             INNER JOIN projet p ON p.id_projet = mp.id_projet
+                    mp.id_membre,
+                    COALESCE(mp.nom_complet, '—') AS nom_complet,
+                    COALESCE(mp.grade, '—') AS grade,
+                    COALESCE(mp.role_projet, '—') AS role_projet,
+                    COALESCE(mp.etablissement_origine, e.sigle) AS etablissement_origine
+             FROM projet p
+             LEFT JOIN membre_projet mp ON mp.id_projet = p.id_projet AND mp.archived_at IS NULL
              INNER JOIN etablissement e ON e.id_etablissement = p.id_etablissement
              INNER JOIN portee_projet po ON po.id_portee = p.id_portee
              INNER JOIN nature_projet na ON na.id_nature = p.id_nature
@@ -56,6 +59,67 @@ class ProjetModel extends Model
              ORDER BY p.id_projet ASC, mp.grade ASC, mp.role_projet ASC, mp.ordre_affichage ASC",
             $params
         );
+    }
+
+    /**
+     * Liste publique des projets non confidentiels enrichis avec leurs équipes et partenaires.
+     */
+    public function listerProjetsPublics(): array
+    {
+        $projets = $this->fetchAll(
+            "SELECT p.id_projet, p.code_interne, p.acronyme, p.titre, p.resume,
+                    p.date_intention, p.date_soumission,
+                    e.sigle AS etablissement_sigle, e.nom AS etablissement_nom,
+                    pf.code AS programme_code, pf.nom AS programme_nom,
+                    po.code AS portee_code, po.libelle AS portee_libelle,
+                    na.code AS nature_code, na.libelle AS nature_libelle,
+                    st.code AS statut_code, st.libelle AS statut_libelle, st.couleur_badge
+             FROM projet p
+             INNER JOIN etablissement e ON e.id_etablissement = p.id_etablissement
+             INNER JOIN portee_projet po ON po.id_portee = p.id_portee
+             INNER JOIN nature_projet na ON na.id_nature = p.id_nature
+             INNER JOIN statut_projet st ON st.id_statut = p.id_statut
+             LEFT JOIN programme_financement pf ON pf.id_programme = p.id_programme
+             WHERE p.archived_at IS NULL AND p.est_confidentiel = 0
+             ORDER BY COALESCE(p.date_soumission, p.date_intention) DESC, p.id_projet DESC"
+        );
+        if (!$projets) {
+            return [];
+        }
+
+        $membresRows = $this->fetchAll(
+            "SELECT mp.id_projet, mp.nom_complet, mp.role_projet
+             FROM membre_projet mp
+             INNER JOIN projet p ON p.id_projet = mp.id_projet
+             WHERE mp.archived_at IS NULL AND p.archived_at IS NULL AND p.est_confidentiel = 0
+             ORDER BY mp.ordre_affichage ASC, mp.id_membre ASC"
+        );
+        $partenairesRows = $this->fetchAll(
+            "SELECT pp.id_projet, pa.nom
+             FROM projet_partenaire pp
+             INNER JOIN partenaire pa ON pa.id_partenaire = pp.id_partenaire
+             INNER JOIN projet p ON p.id_projet = pp.id_projet
+             WHERE pp.archived_at IS NULL AND pa.archived_at IS NULL AND p.archived_at IS NULL AND p.est_confidentiel = 0
+             ORDER BY pa.nom ASC"
+        );
+
+        $membresParProjet = [];
+        foreach ($membresRows as $row) {
+            $membresParProjet[(int) $row['id_projet']][] = (string) $row['nom_complet'];
+        }
+        $partenairesParProjet = [];
+        foreach ($partenairesRows as $row) {
+            $partenairesParProjet[(int) $row['id_projet']][] = (string) $row['nom'];
+        }
+
+        foreach ($projets as &$p) {
+            $id = (int) $p['id_projet'];
+            $p['membres_liste'] = $membresParProjet[$id] ?? [];
+            $p['partenaires_liste'] = $partenairesParProjet[$id] ?? [];
+        }
+        unset($p);
+
+        return $projets;
     }
 
     /**

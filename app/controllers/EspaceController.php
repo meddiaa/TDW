@@ -49,6 +49,10 @@ class EspaceController extends Controller
 
     public function nouveau(): void
     {
+        $appelParam = filter_var($_GET['appel'] ?? '', FILTER_VALIDATE_INT);
+        if (!Auth::check() && $appelParam !== false && $appelParam > 0 && !$this->isAjax()) {
+            Session::set('appel_apres_connexion', (int) $appelParam);
+        }
         $this->requireRole('porteur');
         $referentiel = new ReferentielModel();
         $context = $this->buildPublicContext();
@@ -58,6 +62,21 @@ class EspaceController extends Controller
         $context['appels'] = $referentiel->getAppels(true);
         $context['pays'] = $referentiel->getPaysActifs();
         $context['besoins'] = $referentiel->getTypesBesoins();
+        $context['appel_preselectionne'] = null;
+        if ($appelParam !== false && $appelParam > 0) {
+            foreach ($context['appels'] as $appel) {
+                if ((int) $appel['id_appel'] === (int) $appelParam && !empty($appel['est_ouvert'])) {
+                    $context['appel_preselectionne'] = $appel;
+                    foreach ($context['programmes'] as $prog) {
+                        if ((int) $prog['id_programme'] === (int) $appel['id_programme']) {
+                            $context['appel_preselectionne']['id_portee'] = (int) $prog['id_portee'];
+                            break;
+                        }
+                    }
+                    break;
+                }
+            }
+        }
         (new EspaceView($context))->nouveau();
     }
 

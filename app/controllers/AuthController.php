@@ -21,19 +21,27 @@ class AuthController extends Controller
             $user = $userModel->trouverParIdentifiantOuEmail($values['identifiant']);
 
             if ($user === null || !password_verify($motDePasse, $user['mot_de_passe'])) {
+                $this->audit('connexion_refusee', 'Tentative de connexion échouée pour ' . substr($values['identifiant'], 0, 80) . '.', 'utilisateur', null);
                 Session::flash('error', 'Identifiant ou mot de passe incorrect.');
             } elseif (!$user['actif'] || $user['archived_at']) {
                 Session::flash('error', 'Ce compte est désactivé.');
-            } elseif ($user['email_confirme_le'] === null) {
-                Session::flash('warning', 'Confirmez votre adresse électronique avant de vous connecter.');
             } elseif ($user['statut_adhesion'] !== 'approuvee') {
                 Session::flash('warning', 'Votre rattachement à l’établissement est encore en attente d’approbation.');
             } else {
                 Auth::login($user);
+                $this->audit('connexion', 'Connexion réussie de ' . $user['login'] . '.', 'utilisateur', (int) $user['id_utilisateur']);
                 Session::flash('success', 'Connexion réussie.');
                 $fiche = Session::get('fiche_apres_connexion');
                 Session::remove('fiche_apres_connexion');
-                $this->redirect($fiche ? View::url('projet', 'detail', ['id' => $fiche]) : Auth::dashboardUrl());
+                $appel = Session::get('appel_apres_connexion');
+                Session::remove('appel_apres_connexion');
+                if ($fiche) {
+                    $this->redirect(View::url('projet', 'detail', ['id' => $fiche]));
+                }
+                if ($appel && Auth::hasRole('porteur')) {
+                    $this->redirect(View::url('espace', 'nouveau', ['appel' => (int) $appel]));
+                }
+                $this->redirect(Auth::dashboardUrl());
             }
         }
 
@@ -84,21 +92,13 @@ class AuthController extends Controller
                 $validator->addError('id_etablissement', 'Choisissez un établissement actif.');
             }
             if ($validator->isValid()) {
-                $created = $userModel->creerCompteChercheur([
+                $userModel->creerCompteChercheur([
                     ...$values,
                     'id_etablissement' => (int) $values['id_etablissement'],
                     'mot_de_passe' => $password,
                 ]);
-                $link = View::url('auth', 'confirm', ['token' => $created['token']]);
-                $envoye = (new ContenuModel())->envoyerCourriel(
-                    $values['email'],
-                    'Confirmation de votre adresse institutionnelle',
-                    '<p>Bonjour ' . View::e($values['prenom']) . ', confirmez votre adresse sous 24 heures.</p>',
-                    $link
-                );
-                Session::flash($envoye ? 'success' : 'warning', $envoye
-                    ? 'Inscription enregistrée. Confirmez votre adresse institutionnelle sous 24 heures.'
-                    : 'Inscription enregistrée, mais envoi impossible. Contactez l’administration.');
+                $this->audit('inscription', 'Nouvelle demande d’inscription : ' . $values['login'] . ' (' . $values['email'] . ').', 'utilisateur', null);
+                Session::flash('success', "Inscription enregistree. Votre demande est en attente de confirmation par l'administration.");
                 $this->redirect(View::url('auth', 'login'));
             }
             Session::flash('error', $validator->firstError());
@@ -119,6 +119,9 @@ class AuthController extends Controller
     {
         if ($this->isPost()) {
             $this->requireCsrf();
+            if (Auth::check()) {
+                $this->audit('deconnexion', 'Déconnexion de ' . (Auth::user()['login'] ?? 'utilisateur') . '.', 'utilisateur', Auth::id());
+            }
             Auth::logout();
             Session::flash('success', 'Vous êtes déconnecté.');
         }
@@ -140,12 +143,16 @@ class AuthController extends Controller
 
     public function adhesions(): void
     {
-        $this->requireRole(['gestionnaire', 'admin']);
-        $idEtab = Auth::hasRole('gestionnaire') ? Auth::etablissementId() : null;
+        $this->requireRole('admin');
+        $idEtab = null;
         if ($this->isPost()) {
             $this->requireCsrf();
             $statut = (string) ($_POST['statut'] ?? '');
-            $ok = (new UtilisateurModel())->statuerAdhesion((int) ($_POST['id_utilisateur'] ?? 0), $statut, Auth::id() ?? 0, $idEtab);
+            $cible = (int) ($_POST['id_utilisateur'] ?? 0);
+            $ok = (new UtilisateurModel())->statuerAdhesion($cible, $statut, Auth::id() ?? 0, $idEtab);
+            if ($ok) {
+                $this->audit('adhesion', 'Demande d’adhésion ' . ($statut === 'approuvee' ? 'approuvée' : 'refusée') . '.', 'utilisateur', $cible);
+            }
             Session::flash($ok ? 'success' : 'error', $ok ? 'La demande d’adhésion a été mise à jour.' : 'Demande indisponible.');
             $this->redirect(View::url('auth', 'adhesions'));
         }

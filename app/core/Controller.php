@@ -83,4 +83,9 @@ abstract class Controller
             'menu' => $contenuModel->getArbreMenuPublic(),
         ];
     }
+
+    protected function audit(string $action, string $description, ?string $type = null, ?int $target = null): void
+    {
+        (new AuditModel())->record($action, $description, $type, $target);
+    }
 }

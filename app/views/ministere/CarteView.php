@@ -7,17 +7,11 @@ class CarteView extends View
         array $partenaires, array $projets, int $id): void
     {
         $pays = $context['paysCarte'];
-        $html = '<section class="container tdw-section atlas">'
+        $html = '<section class="container-fluid tdw-section atlas atlas-page">'
             . (isset($context['retourReseau'])
                 ? EnteteEspaceView::render('Fiche partenaire', GestionView::bouton($context['retourReseau'], 'Retour aux partenaires'))
                 : EnteteEspaceView::avecRetour('Carte mondiale des collaborations'))
-            . '<nav class="espace-tabs" aria-label="Continents partenaires">';
-        foreach (['' => 'Monde'] + $continents as $code => $nom) {
-            $url = self::url('carte', 'index', $code ? ['continent' => $code] : []);
-            $html .= '<a href="' . self::e($url) . '"' . ($zone === $code ? ' aria-current="page"' : '')
-                . '>' . self::e($nom) . '</a>';
-        }
-        $html .= '</nav>';
+            . $this->filtres($pays, $continents, $zone, $iso, (string) ($context['carteRecherche'] ?? ''));
         $selection = [];
         foreach ($pays as $code => $ligne) {
             if (!$zone || $zone === $ligne['continent']) {
@@ -40,8 +34,25 @@ class CarteView extends View
             $liste .= $this->detail($pays[$iso], $partenaires, $projets, $id, $context['filtresReseau'] ?? null);
         }
         $liste .= '</section>';
-        $html .= ($id ? $liste . $carte : $carte . $liste) . '</div></section>';
+        $html .= ($id ? $liste . $carte : ($iso ? $carte . $liste : $carte)) . '</div></section>';
         (new EspaceLayoutView($context))->render('Carte mondiale des collaborations', $html);
+    }
+
+    private function filtres(array $pays, array $continents, string $zone, string $iso, string $recherche): string
+    {
+        $html = '<form class="atlas-filtres" method="get" action="index.php">'
+            . '<input type="hidden" name="c" value="carte"><input type="hidden" name="a" value="index">'
+            . '<label><span>Rechercher un pays</span><input type="search" name="q" value="' . self::e($recherche) . '" placeholder="Nom du pays"></label>'
+            . '<label><span>Continent</span><select name="continent"><option value="">Monde</option>';
+        foreach ($continents as $code => $nom) {
+            $html .= '<option value="' . self::e($code) . '"' . ($zone === $code ? ' selected' : '') . '>' . self::e($nom) . '</option>';
+        }
+        $html .= '</select></label><label><span>Pays sélectionné</span><select name="pays"><option value="">Tous les pays</option>';
+        foreach ($pays as $code => $country) {
+            $html .= '<option value="' . self::e($code) . '"' . ($iso === $code ? ' selected' : '') . '>' . self::e($country['nom']) . '</option>';
+        }
+        return $html . '</select></label><button class="btn tdw-btn-primary" type="submit">Afficher</button>'
+            . '<a class="btn tdw-btn-outline" href="' . self::e(self::url('carte')) . '">Réinitialiser</a></form>';
     }
 
     private function listePays(array $pays): string

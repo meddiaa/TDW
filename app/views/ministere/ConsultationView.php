@@ -22,7 +22,7 @@ class ConsultationView extends View
         }
         $form = '<form id="consultation-filters" class="tdw-panel p-3 mb-4" method="get">'
             . '<input type="hidden" name="c" value="consultation">'
-            . '<input type="hidden" name="a" value="index">' . $partnerFields . '<div class="row g-2 align-items-end">'
+            . '<input type="hidden" name="a" value="index"><input type="hidden" name="tab" value="projects">' . $partnerFields . '<div class="row g-2 align-items-end">'
             . '<div class="col-lg-4">'
             . '<label class="form-label" for="q">Recherche</label>'
             . '<input class="form-control"  id="q" name="q" value="' . self::e($filters['q'] ?? '') . '" placeholder="Titre, établissement, porteur, programme"></div>';
@@ -52,9 +52,9 @@ class ConsultationView extends View
         foreach ($this->context['pays'] ?? [] as $country) { $continents[$country['continent_nom']] = $country['continent_nom']; }
         $continentOptions = '<option value="">Tous les continents</option>';
         foreach ($continents as $continent) { $continentOptions .= '<option value="' . self::e($continent) . '"' . ($continent === ($filters['partenaire_continent'] ?? '') ? ' selected' : '') . '>' . self::e($continent) . '</option>'; }
-        $partnerFilter = '<form method="get" action="index.php#reseau" id="partner-filters" class="row g-2 mb-3 align-items-end">'
+        $partnerFilter = '<form method="get" action="index.php#consultation-partners" id="partner-filters" class="row g-2 mb-3 align-items-end">'
             . '<input type="hidden" name="c" value="consultation">'
-            . '<input type="hidden" name="a" value="index"><span hidden id="project-fields">' . $projectFields . '</span>'
+            . '<input type="hidden" name="a" value="index"><input type="hidden" name="tab" value="partners"><span hidden id="project-fields">' . $projectFields . '</span>'
             . '<div class="col-md-3">'
             . '<label class="form-label" for="partenaire_q">Rechercher un partenaire</label>'
             . '<input class="form-control"  id="partenaire_q" name="partenaire_q" value="' . self::e($filters['partenaire_q'] ?? '') . '" placeholder="Université ou ville"></div>'
@@ -67,9 +67,9 @@ class ConsultationView extends View
             . self::e($filters['partenaire_annee']) . '"></label><div class="col d-flex align-items-end gap-2">'
             . '<button class="btn tdw-btn-primary">Filtrer</button>'
             . GestionView::bouton(self::url('consultation', 'index', array_filter($filters,
-                static fn ($cle) => !str_starts_with($cle, 'partenaire_'), ARRAY_FILTER_USE_KEY)) . '#reseau', 'Réinitialiser')
+                static fn ($cle) => !str_starts_with($cle, 'partenaire_'), ARRAY_FILTER_USE_KEY)) . '#consultation-partners', 'Réinitialiser')
             . '</div>' . $this->periode('partenaire_') . '</form>';
-        $partners = '<div id="reseau" class="tdw-panel p-4 my-4">'
+        $partners = '<div id="consultation-partners" class="tdw-panel p-4 my-4">'
             . '<div class="tdw-heading"><h2 class="h5">Partenaires internationaux</h2>'
             . GestionView::bouton(self::url('carte'), 'Voir la carte mondiale') . '</div>' . $partnerFilter
             . '<div class="d-flex flex-wrap gap-3 mb-3">'
@@ -77,12 +77,17 @@ class ConsultationView extends View
             . '<span>Pays · <strong>' . (int) $stats['pays'] . '</strong></span>'
             . '<span>Projets liés · <strong>' . (int) $stats['projets'] . '</strong></span></div>'
             . $this->partnerTable() . '</div>';
+        $activeTab = ($_GET['tab'] ?? '') === 'partners' ? 'partners' : 'projects';
         $body = '<section class="container tdw-section">'
-            . EnteteEspaceView::render('Consultation nationale', '<a class="btn tdw-btn-outline" href="#reseau">Partenaires internationaux</a>')
-            . $form . '<div class="tdw-panel p-4">'
+            . EnteteEspaceView::render('Consultation nationale')
+            . '<div class="tdw-consultation-tabs" role="tablist" aria-label="Sections de la consultation">'
+            . '<button type="button" role="tab" data-consultation-tab="projects" aria-selected="' . ($activeTab === 'projects' ? 'true' : 'false') . '">Projets et appels</button>'
+            . '<button type="button" role="tab" data-consultation-tab="partners" aria-selected="' . ($activeTab === 'partners' ? 'true' : 'false') . '">Partenaires internationaux</button></div>'
+            . '<div id="consultation-projects" class="tdw-consultation-panel" data-consultation-panel="projects"' . ($activeTab === 'projects' ? '' : ' hidden') . '>' . $form . '<div class="tdw-panel p-4">'
             . '<div class="d-flex justify-content-between align-items-center mb-3">'
             . '<h2 class="h5 mb-0">Projets et appels</h2><span id="consultation-count" role="status" class="small text-muted">' . count($this->context['projets'] ?? []) . (count($this->context['projets']) === 1 ? ' résultat' : ' résultats') . '</span></div>'
-            . '<div id="consultation-table">' . $this->renderTableOnly() . '</div></div>' . $partners . '</section>';
+            . '<div id="consultation-table">' . $this->renderTableOnly() . '</div></div></div>'
+            . '<div class="tdw-consultation-panel" data-consultation-panel="partners"' . ($activeTab === 'partners' ? '' : ' hidden') . '>' . $partners . '</div></section>';
         $this->context['rubrique'] = 'consultation';
         (new EspaceLayoutView($this->context))->render('Consultation nationale', $body);
     }

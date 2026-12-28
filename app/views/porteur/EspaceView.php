@@ -75,10 +75,11 @@ class EspaceView extends View
 
     private function proposalForm(): string
     {
-        $portees = ProjetFormView::options($this->context['portees'], 'id_portee', 'libelle');
+        $pre = $this->context['appel_preselectionne'] ?? null;
+        $portees = ProjetFormView::options($this->context['portees'], 'id_portee', 'libelle', $pre['id_portee'] ?? null);
         $natures = ProjetFormView::options($this->context['natures'], 'id_nature', 'libelle');
-        $programmes = ProjetFormView::options($this->context['programmes'], 'id_programme', 'nom');
-        $appels = ProjetFormView::options($this->context['appels'], 'id_appel', 'intitule');
+        $programmes = ProjetFormView::options($this->context['programmes'], 'id_programme', 'nom', $pre['id_programme'] ?? null);
+        $appels = ProjetFormView::options($this->context['appels'], 'id_appel', 'intitule', $pre['id_appel'] ?? null);
         $pays = ProjetFormView::options($this->context['pays'], 'id_pays', 'nom');
         return '<div class="tdw-panel p-4"><h2 class="h5">Identification du projet</h2>'
             . '<form action="' . self::e(self::url('espace', 'proposer')) . '" method="post" enctype="multipart/form-data" class="row g-3">' . Csrf::field() . '<div class="col-12">'

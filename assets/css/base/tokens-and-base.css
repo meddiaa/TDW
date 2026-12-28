@@ -185,3 +185,97 @@ main h1:not(.tdw-site-title) { font-size: clamp(1.6rem, 3vw, 2.15rem); font-weig
 .tdw-toast.alert-success { background: var(--civic-emerald-dark); color: white; }
 .tdw-toast.alert-success .btn-close { filter: invert(1); opacity: 1; }
 .btn:focus-visible, summary:focus-visible { outline: 3px solid var(--civic-emerald); outline-offset: 3px; }
+
+/* Fenêtre modale de confirmation alignée sur la charte de l'espace de travail */
+.tdw-confirm-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgba(11, 27, 43, 0.56);
+    backdrop-filter: blur(2px);
+}
+.tdw-confirm-backdrop[hidden] {
+    display: none;
+}
+.tdw-confirm-dialog {
+    width: min(27rem, 100%);
+    background: var(--surface-card);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-rule);
+    border-radius: 10px;
+    padding: 1.5rem 1.5rem 1.35rem;
+    box-shadow: 0 24px 54px rgba(11, 27, 43, 0.28);
+    animation: tdw-confirm-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tdw-confirm-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+}
+.tdw-confirm-icon {
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 2rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--atlas-ochre-soft);
+    color: #8A5A00;
+    border: 1px solid #E5C77B;
+    font-weight: 800;
+    font-size: 1rem;
+    line-height: 1;
+}
+.tdw-confirm-dialog.is-danger .tdw-confirm-icon {
+    background: var(--crimson-soft);
+    color: var(--crimson-alert);
+    border-color: #E7B3B5;
+}
+.tdw-confirm-header h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+}
+.tdw-confirm-message {
+    margin: 0 0 1.4rem;
+    color: var(--ink-secondary);
+    font-size: 0.96rem;
+    line-height: 1.55;
+}
+.tdw-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-rule);
+}
+.tdw-confirm-btn-danger {
+    background-color: var(--crimson-alert);
+    border: 1px solid var(--crimson-alert);
+    color: #FFFFFF;
+    font-weight: 600;
+    padding: 0.5rem 1.1rem;
+    border-radius: 5px;
+}
+.tdw-confirm-btn-danger:hover,
+.tdw-confirm-btn-danger:focus {
+    background-color: #7D1B1E;
+    border-color: #7D1B1E;
+    color: #FFFFFF;
+}
+@keyframes tdw-confirm-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tdw-confirm-dialog { animation: none; }
+}
+@media print {
+    .tdw-confirm-backdrop { display: none !important; }
+}

@@ -20,7 +20,7 @@ class StatistiqueController extends Controller
         $options = $model->options();
         $filtres = [];
         $vue = $_GET['vue'] ?? 'suivi';
-        $valide = in_array($vue, ['suivi', 'comparaison', 'analyse'], true);
+        $valide = in_array($vue, ['suivi', 'comparaison', 'analyse', 'qualite'], true);
         foreach ($options as $cle => $liste) {
             $valeur = $_GET[$cle] ?? '';
             if (!is_string($valeur) || ($valeur !== '' && !isset($liste[$valeur]))) {

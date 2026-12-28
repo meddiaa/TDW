@@ -5,6 +5,47 @@
     background: var(--surface-card);
 }
 
+.tdw-table-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .35rem;
+    padding: .75rem 1rem;
+    border-top: 1px solid var(--border-rule);
+    background: #fbfcfd;
+}
+.tdw-table-pagination .tdw-pagination-count {
+    margin-right: auto;
+    color: var(--ink-muted);
+    font-size: .82rem;
+}
+.tdw-table-pagination .btn { min-width: 2.15rem; }
+
+.tdw-consultation-tabs {
+    display: flex;
+    gap: .35rem;
+    margin: 0 0 1rem;
+    border-bottom: 1px solid var(--border-rule);
+}
+.tdw-consultation-tabs [role="tab"] {
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: var(--ink-secondary);
+    padding: .75rem 1rem;
+    font-weight: 650;
+}
+.tdw-consultation-tabs [role="tab"]:hover,
+.tdw-consultation-tabs [role="tab"][aria-selected="true"] {
+    color: var(--ink-primary);
+    border-bottom-color: var(--civic-emerald);
+    background: var(--civic-emerald-soft);
+}
+.tdw-consultation-panel[hidden] { display: none !important; }
+@media (max-width: 575px) {
+    .tdw-consultation-tabs [role="tab"] { flex: 1; padding-inline: .55rem; font-size: .88rem; }
+}
+
 table.tdw-table {
     width: 100%;
     border-collapse: collapse;

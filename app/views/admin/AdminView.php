@@ -72,6 +72,7 @@ class AdminView extends GestionView
             . self::champ('couleur_action', 'Boutons', $p['couleur_action'], 'color')
             . '<div class="gestion-large"><button type="button" class="btn tdw-btn-outline" id="palette-defaut">Couleurs d’origine</button></div>'
             . self::champ('nom_court', 'Nom dans la navigation', $p['nom_court'])
+            . self::champ('langue_defaut', 'Langue par défaut du site', $p['langue_defaut'] ?? 'fr', 'select', true, ['fr' => 'Français', 'en' => 'English'])
             . self::champ('logo_site', 'Logo', $p['logo_site'], 'image', false);
         if ($p['logo_site']) $html .= '<label><input type="checkbox" name="retirer_logo"> Rétablir le sigle MESRS</label>';
         $html .= '<h2>Page d’accueil</h2>'
@@ -137,7 +138,7 @@ class AdminView extends GestionView
                     $archive = !empty($row['archived_at']);
                     $op = $archive ? 'restaurer' : 'archiver';
                     $lib = $archive ? 'Restaurer' : 'Retirer';
-                    $confirm = $archive ? '' : ' data-confirm="Retirer ce partenaire de la vitrine publique ?"';
+                    $confirm = $archive ? ' data-confirm="Restaurer ce partenaire dans la vitrine publique ?"' : ' data-confirm="Retirer ce partenaire de la vitrine publique ?"';
                     $ligne['action'] .= ' <form method="post" action="' . self::e($url) . '" class="d-inline">'
                         . Csrf::field()
                         . '<input type="hidden" name="id_cible" value="' . (int) $row[$cle] . '">'

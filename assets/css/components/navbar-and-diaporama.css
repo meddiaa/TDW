@@ -189,6 +189,33 @@ ul.tdw-sous-menu li a:focus {
     color: #FFFFFF;
 }
 
+.tdw-language-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: .15rem;
+    padding-left: .35rem;
+    border-left: 1px solid rgba(230, 238, 245, .28);
+}
+.tdw-language-switch a {
+    min-width: 2rem;
+    padding: .32rem .42rem;
+    color: #D5DFE8;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    text-align: center;
+    text-decoration: none;
+    font-size: .76rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+}
+.tdw-language-switch a:hover,
+.tdw-language-switch a:focus-visible,
+.tdw-language-switch a.is-active {
+    color: #fff;
+    border-color: var(--atlas-ochre);
+    background: rgba(214, 164, 0, .16);
+}
+
 /* --- 2. Diaporama CSS de 4 images (Objectif 4) ---
    - Largeur de la page avec une marge de 5 % sur les côtés (width: 90%; margin: 0 5%)
    - Images séparées par un vide de couleur noire de 2 % (background: #000; gap: 2%)
@@ -496,6 +523,7 @@ ul.tdw-sous-menu li a:focus {
     .tdw-menu-toggle[aria-expanded="false"] + #navigation { display: none; }
     #navigation { width: 100%; flex-basis: 100%; order: 3; max-height: 75vh; overflow: auto; padding-bottom: 1rem; }
     .tdw-nav-actions { order: 2; margin-left: auto; padding-left: 0; gap: .55rem; }
+    .tdw-language-switch { margin-left: .15rem; }
     ul.tdw-menu-principal { flex-wrap: wrap; }
     ul.tdw-sous-menu { position: static; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); min-width: 0; box-shadow: none; }
     ul.tdw-menu-principal { display: grid; grid-template-columns: minmax(0,1fr); }

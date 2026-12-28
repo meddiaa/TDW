@@ -16,10 +16,39 @@ class AccueilController extends Controller
         $context = $this->buildPublicContext();
         $referentiel = new ReferentielModel();
         $programme = trim((string) ($_GET['programme'] ?? ''));
-        $context['appels'] = $referentiel->getAppels(false, $section === 'mobilite' ? 'ERASMUS-ECM' : ($programme ?: null));
-        $context['membres'] = (new ProjetModel())->listerMembresEquipesPublics([]);
+        $context['programme_actif'] = $section === 'mobilite' ? 'ERASMUS-ECM' : $programme;
+        $context['appels'] = $referentiel->getAppels(true, $section === 'mobilite' ? 'ERASMUS-ECM' : null);
+        $context['filtres_projets'] = [
+            'filtre_prog' => trim((string) ($_GET['filtre_prog'] ?? '')),
+            'portee' => trim((string) ($_GET['portee'] ?? '')),
+            'nature' => trim((string) ($_GET['nature'] ?? '')),
+        ];
+        $projetModel = new ProjetModel();
+        $context['projets_publics'] = $section === 'projets' ? $projetModel->listerProjetsPublics() : [];
+        $context['chiffres'] = $section === 'apropos' ? $referentiel->getChiffresClesNationaux() : [];
+        $context['membres'] = $projetModel->listerMembresEquipesPublics($section === 'projets' ? [] : $context['filtres_projets']);
         (new AccueilView($context))->section($section);
     }
+    public function contacter(): void
+    {
+        if (!$this->isPost()) {
+            $this->redirect(self::url('accueil', 'section', ['section' => 'contact']));
+        }
+        $this->requireCsrf();
+        try {
+            $nom = Saisie::texte('nom', 120);
+            $email = Saisie::email('email');
+            $sujet = Saisie::texte('sujet', 180);
+            $message = Saisie::texte('message', 3000);
+            $id = (new ContactModel())->envoyer($nom, $email, $sujet, $message);
+            $this->audit('message_contact', 'Nouveau message de contact : ' . $sujet . '.', 'message_contact', $id);
+            Session::flash('success', Language::t('contact_sent'));
+        } catch (InvalidArgumentException $e) {
+            Session::flash('error', $e->getMessage());
+        }
+        $this->redirect(View::url('accueil', 'section', ['section' => 'contact']));
+    }
+
     public function page(): void
     {
         $id = filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT);

@@ -13,15 +13,15 @@ class NavigationEspaceView extends View
     public function render(): string
     {
         $porteur = Auth::hasRole('porteur');
-        $menu = $this->lien('dossiers', $porteur ? 'Mes dossiers' : 'Liste des dossiers', Auth::dashboardUrl());
+        $menu = $this->lien('dossiers', Language::t($porteur ? 'my_files' : 'files_list'), Auth::dashboardUrl());
         if ($porteur) {
             $nombre = (int) ($this->context['notifications_non_lues'] ?? 0);
             $menu .= $this->lien('nouveau', 'Déclarer un dossier', self::url('espace', 'nouveau'));
             $menu .= $this->lien('notifications', $nombre ? "Notifications ($nombre)" : 'Notifications', self::url('espace', 'notifications'));
-            $menu .= $this->lien('archives', 'Archives', self::url('espace', 'index', ['liste' => 'archives']));
+            $menu .= $this->lien('archives', Language::t('archives'), self::url('espace', 'index', ['liste' => 'archives']));
         }
         if (Auth::hasRole(['ministere', 'admin'])) {
-            $menu .= $this->lien('consultation', 'Consultation nationale', self::url('consultation'));
+            $menu .= $this->lien('consultation', Language::t('national_consultation'), self::url('consultation'));
             $menu .= $this->analyses();
         }
         if (Auth::hasRole('admin')) {
@@ -29,20 +29,20 @@ class NavigationEspaceView extends View
                 'comptes' => ['Utilisateurs', self::url('compte', 'liste')],
                 'adhesions' => ['Adhésions chercheurs', self::url('auth', 'adhesions')],
             ]);
-            $menu .= $this->groupe('reglages', 'Administration', [
+            $menu .= $this->groupe('reglages', Language::t('administration'), [
                 'site' => ['Accueil et apparence', self::url('admin')],
                 'references' => ['Référentiels', self::url('admin', 'gestion')],
-                'sauvegarde' => ['Sauvegardes', self::url('sauvegarde')],
+                'sauvegarde' => [Language::t('backups'), self::url('sauvegarde')],
+                'messages' => ['Messages', self::url('admin', 'messages')],
+                'audit' => ['Journal des actions', self::url('admin', 'journal')],
             ]);
-        } elseif (Auth::hasRole('gestionnaire')) {
-            $menu .= $this->lien('adhesions', 'Adhésions chercheurs', self::url('auth', 'adhesions'));
         }
-        $menu .= $this->lien('profil', 'Mon compte', self::url('compte'));
+        $menu .= $this->lien('profil', Language::t('my_account'), self::url('compte'));
 
         return '<aside class="espace-aside"><div class="espace-menu">'
             . $this->profil()
             . '<button type="button" class="espace-toggle" aria-expanded="false" aria-controls="espace-nav" hidden>Rubriques</button>'
-            . '<nav id="espace-nav" aria-label="Mon espace">' . $menu . '</nav></div></aside>';
+            . '<nav id="espace-nav" aria-label="' . self::e(Language::t('space')) . '">' . $menu . '</nav></div></aside>';
     }
 
     private function profil(): string
@@ -61,12 +61,12 @@ class NavigationEspaceView extends View
     private function analyses(): string
     {
         $liens = [];
-        foreach (['suivi' => 'Tableau de bord', 'comparaison' => 'Répartitions', 'analyse' => 'Échecs et besoins'] as $code => $label) {
+        foreach (['suivi' => Language::t('dashboard'), 'comparaison' => Language::t('distributions'), 'analyse' => Language::t('needs'), 'qualite' => Language::t('data_quality')] as $code => $label) {
             $params = ['vue' => $code] + ($this->context['filtresBilan'] ?? []);
             $liens[$code] = [$label, self::url('statistique', 'index', $params)];
         }
-        $liens['carte'] = ['Carte mondiale', self::url('carte')];
-        return $this->groupe('analyses', 'Analyse nationale', $liens);
+        $liens['carte'] = [Language::t('world_map'), self::url('carte')];
+        return $this->groupe('analyses', Language::t('national_analysis'), $liens);
     }
 
     private function groupe(string $code, string $titre, array $liens): string

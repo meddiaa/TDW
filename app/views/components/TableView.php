@@ -49,7 +49,8 @@ class TableView extends View
         $rowspans = $this->computeRowspans();
 
         $html = '<div class="tdw-table-wrapper">';
-        $html .= '<table id="' . $idAttr . '" class="tdw-table tdw-js-table">';
+        $pageSize = 8;
+        $html .= '<table id="' . $idAttr . '" class="tdw-table tdw-js-table" data-page-size="' . $pageSize . '">';
 
         // 1. En-tête (<thead>) : première ligne gris clair + ligne optionnelle de filtres jQuery par colonne
         $html .= '<thead>';
@@ -121,6 +122,9 @@ class TableView extends View
         $html .= '</tbody>';
 
         $html .= '</table>';
+        if (count($this->rows) > $pageSize) {
+            $html .= '<nav class="tdw-table-pagination" aria-label="Pagination du tableau" data-pagination-for="' . $idAttr . '"></nav>';
+        }
         $html .= '</div>';
 
         return $html;

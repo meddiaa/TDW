@@ -1,19 +1,21 @@
-.atlas-grille { display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 32%); align-items: start; background: white; border: 1px solid var(--border-rule); }
-.atlas-cadre { min-width: 0; position: sticky; top: 4rem; }
-#carte { height: clamp(24rem, 59vh, 42rem); background: #edf5fa; isolation: isolate; font: inherit; }
+.atlas-page { max-width: none; width: 100%; padding-inline: clamp(1rem, 3vw, 3rem); }
+.atlas-grille { display: block; background: white; border: 1px solid var(--border-rule); }
+.atlas-cadre { min-width: 0; position: static; }
+#carte { height: max(34rem, calc(100vh - 18rem)); min-height: 34rem; background: #edf5fa; isolation: isolate; font: inherit; }
 #carte .leaflet-control-attribution { font-size: .72rem; }
 .atlas-legende:not([hidden]) { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; padding: .7rem 1rem; font-size: .86rem; }
 .atlas-legende span::before { display: inline-block; content: ''; width: .85rem; height: .85rem; margin-right: .4rem; background: #57b99b; vertical-align: -.1rem; }
 .atlas-legende span + span::before { background: #086044; }
 .atlas-legende label { cursor: pointer; }
 .atlas-legende input { accent-color: var(--civic-emerald); }
-@media (min-width: 860px) {
-    .atlas-cadre { grid-column: 1; grid-row: 1; }
-    .atlas-liste { grid-column: 2; grid-row: 1; }
-}
 .atlas-legende button { margin-left: auto; }
+.atlas-filtres { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem; margin: 1rem 0; padding: 1rem; background: var(--surface-card); border: 1px solid var(--border-rule); }
+.atlas-filtres label { display: grid; gap: .3rem; min-width: 13rem; flex: 1 1 14rem; }
+.atlas-filtres label span { color: var(--ink-secondary); font-size: .82rem; font-weight: 650; }
+.atlas-filtres input, .atlas-filtres select { min-height: 2.55rem; border: 1px solid var(--border-rule); border-radius: 4px; padding: .45rem .65rem; background: #fff; }
+.atlas-filtres .btn { min-height: 2.55rem; }
 #etat-carte:not(:empty) { margin: 1rem; }
-.atlas-liste { scroll-margin-top: 4.5rem; min-height: 100%; border-left: 1px solid var(--border-rule); padding: 1.15rem; overflow-wrap: anywhere; }
+.atlas-liste { scroll-margin-top: 4.5rem; min-height: 100%; border-top: 1px solid var(--border-rule); padding: 1.15rem; overflow-wrap: anywhere; }
 .atlas-liste h2 { font-size: 1.28rem; margin-bottom: 1rem; }
 .atlas-liste h3 { font-size: 1rem; margin: 1.25rem 0 .65rem; color: var(--civic-emerald-dark); }
 .atlas-ligne { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .8rem 0; border-bottom: 1px solid var(--border-rule); }
@@ -27,7 +29,7 @@
     .atlas-detail #carte { height: 13rem; }
     .atlas-detail .atlas-liste:last-child > a:first-child { float: right; margin-left: .5rem; }
     .atlas-detail h3 { clear: both; }
-    #carte { height: clamp(16rem, 45vw, 23rem); }
+    #carte { height: clamp(26rem, 70vh, 42rem); min-height: 26rem; }
     .atlas-liste { border: 0; border-top: 1px solid var(--border-rule); padding: 1rem; }
     .atlas-legende:not([hidden]) { padding: .55rem; font-size: .79rem; gap: .5rem; }
 }

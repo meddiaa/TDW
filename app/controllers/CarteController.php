@@ -8,10 +8,26 @@ class CarteController extends Controller
         $this->requireRole(['ministere', 'admin']);
         $model = new PartenaireModel();
         $pays = array_column($model->paysCarte(), null, 'iso');
+        // Palestine reste disponible dans le sélecteur même sans partenaire enregistré.
+        if (!isset($pays['PSE'])) {
+            $pays['PSE'] = [
+                'iso' => 'PSE', 'nom' => 'Palestine', 'latitude' => 31.9522, 'longitude' => 35.2332,
+                'continent' => 'AS', 'zone' => 'Asie', 'partenaires' => 0, 'projets' => 0,
+            ];
+        }
         $continents = array_column($pays, 'zone', 'continent');
         asort($continents);
         $iso = $_GET['pays'] ?? '';
         $zone = $_GET['continent'] ?? '';
+        $countrySearch = trim((string) ($_GET['q'] ?? ''));
+        if ($iso === '' && $countrySearch !== '') {
+            foreach ($pays as $country) {
+                if (mb_stripos((string) $country['nom'], $countrySearch, 0, 'UTF-8') !== false) {
+                    $iso = (string) $country['iso'];
+                    break;
+                }
+            }
+        }
         $id = filter_var($_GET['partenaire'] ?? 0, FILTER_VALIDATE_INT);
         if (!is_string($iso) || ($iso !== '' && !isset($pays[$iso]))
             || !is_string($zone) || ($zone !== '' && !isset($continents[$zone]))
@@ -42,6 +58,7 @@ class CarteController extends Controller
         $context = $this->buildPublicContext();
         $context['rubrique'] = 'carte';
         $context['paysCarte'] = $pays;
+        $context['carteRecherche'] = $countrySearch;
         if ($filtres !== null) {
             $context['filtresReseau'] = $filtres;
             $context['retourReseau'] = View::url('consultation', 'index', $filtres) . '#reseau';

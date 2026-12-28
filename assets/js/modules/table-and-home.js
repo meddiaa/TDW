@@ -5,6 +5,20 @@
  * 3. Gestion de la Bascule « Projet confidentiel » et actualisation Ajax du tableau des soumissions
  */
 $(document).ready(function () {
+    var en = document.documentElement.lang === 'en';
+    var text = function (fr, anglais) { return en ? anglais : fr; };
+
+    $(document).on('click', '[data-consultation-tab]', function () {
+        var selected = $(this).attr('data-consultation-tab');
+        $('[data-consultation-tab]').attr('aria-selected', 'false');
+        $(this).attr('aria-selected', 'true');
+        $('[data-consultation-panel]').prop('hidden', true);
+        $('[data-consultation-panel="' + selected + '"]').prop('hidden', false);
+        var consultationUrl = new URL(window.location.href);
+        consultationUrl.searchParams.set('tab', selected);
+        consultationUrl.hash = selected === 'partners' ? 'consultation-partners' : 'consultation-projects';
+        history.replaceState(null, '', consultationUrl.pathname + '?' + consultationUrl.searchParams.toString() + consultationUrl.hash);
+    });
     $('.tdw-diaporama-cadre').each(function () {
         var $cadre = $(this);
         var $piste = $cadre.find('.tdw-diaporama-piste');
@@ -131,63 +145,58 @@ $(document).ready(function () {
     $('[data-home-calls-carousel]').each(function () {
         var $carousel = $(this);
         var $track = $carousel.find('.tdw-home-call-track');
-        var $originalCards = $track.children('.tdw-home-call-card');
-        var total = $originalCards.length;
-        var physicalIndex = total;
-        var logicalIndex = 0;
-        var animationTimer = null;
+        var $cards = $track.children('.tdw-home-call-card');
+        var $dots = $carousel.next('.tdw-home-call-dots').find('button');
+        var total = $cards.length;
+        var activeIndex = 0;
         if (!total) return;
 
-        $originalCards.each(function () {
-            var $clone = $(this).clone().removeAttr('id').attr({'data-carousel-clone': 'true', 'aria-hidden': 'true'});
-            $clone.find('a,button').attr('tabindex', '-1');
-            $track.append($clone);
-        });
-        $originalCards.each(function () {
-            var $clone = $(this).clone().removeAttr('id').attr({'data-carousel-clone': 'true', 'aria-hidden': 'true'});
-            $clone.find('a,button').attr('tabindex', '-1');
-            $track.prepend($clone);
-        });
-        var $cards = $track.find('.tdw-home-call-card');
-
-        function render(animate) {
-            var cardWidth = $cards.first().outerWidth(true);
-            var viewportWidth = $carousel.find('.tdw-home-call-viewport').innerWidth();
-            var offset = (physicalIndex * cardWidth) - ((viewportWidth - cardWidth) / 2);
-            if (!animate) $track.css('transition', 'none');
-            $track.css('transform', 'translateX(-' + offset + 'px)');
-            $cards.removeClass('is-active').attr('aria-hidden', function () { return $(this).is('[data-carousel-clone]') ? 'true' : null; }).find('a,button').attr('tabindex', function () { return $(this).closest('[data-carousel-clone]').length ? '-1' : null; });
-            var $activeCard = $cards.eq(physicalIndex).addClass('is-active').removeAttr('aria-hidden');
-            $activeCard.find('a,button').removeAttr('tabindex');
-            $carousel.next('.tdw-home-call-dots').find('button').removeClass('is-active').removeAttr('aria-current').eq(logicalIndex).addClass('is-active').attr('aria-current', 'true');
-            if (!animate) {
-                window.requestAnimationFrame(function () { $track.css('transition', 'transform 320ms cubic-bezier(.2,.75,.25,1)'); });
+        function signedDistance(index) {
+            var diff = ((index - activeIndex) % total + total) % total;
+            if (diff > total / 2) {
+                diff -= total;
             }
+            return diff;
+        }
+
+        function renderRing() {
+            $cards.each(function (index) {
+                var $card = $(this);
+                var d = signedDistance(index);
+                var state = d === 0 ? 'is-active' : (d === -1 ? 'is-prev' : (d === 1 ? 'is-next' : 'is-back'));
+                $card.removeClass('is-active is-prev is-next is-back').addClass(state);
+                if (d === 0) {
+                    $card.removeAttr('aria-hidden').find('a,button').removeAttr('tabindex');
+                } else {
+                    $card.attr('aria-hidden', 'true').find('a,button').attr('tabindex', '-1');
+                }
+            });
+            $dots.removeClass('is-active').removeAttr('aria-current')
+                .eq(activeIndex).addClass('is-active').attr('aria-current', 'true');
         }
 
         function move(delta) {
-            logicalIndex = (logicalIndex + delta + total) % total;
-            physicalIndex += delta;
-            render(true);
-            clearTimeout(animationTimer);
-            animationTimer = setTimeout(function () {
-                if (physicalIndex < total || physicalIndex >= total * 2) {
-                    physicalIndex = total + logicalIndex;
-                    render(false);
-                }
-            }, 340);
+            activeIndex = ((activeIndex + delta) % total + total) % total;
+            renderRing();
         }
 
         $carousel.find('[data-calls-prev]').on('click', function () { move(-1); });
         $carousel.find('[data-calls-next]').on('click', function () { move(1); });
-        $carousel.next('.tdw-home-call-dots').find('[data-calls-dot]').on('click', function () {
-            var target = Number($(this).attr('data-calls-dot')) || 0;
-            logicalIndex = target;
-            physicalIndex = total + target;
-            render(true);
+        $dots.on('click', function () {
+            activeIndex = Number($(this).attr('data-calls-dot')) || 0;
+            renderRing();
         });
-        $(window).on('resize', function () { render(false); });
-        render(false);
+        $cards.on('click', function (e) {
+            var $card = $(this);
+            if ($card.hasClass('is-prev')) {
+                e.preventDefault();
+                move(-1);
+            } else if ($card.hasClass('is-next')) {
+                e.preventDefault();
+                move(1);
+            }
+        });
+        renderRing();
     });
 
     // --- Vitrine des partenaires façon Apple Watch (ruche de logos ronds à agrandissement radial) ---
@@ -372,6 +381,41 @@ $(document).ready(function () {
         $table.data('atomicReady', true);
     }
 
+    function actualiserPagination($table, page) {
+        var size = parseInt($table.attr('data-page-size') || '0', 10);
+        if (!size) return;
+        var $rows = $table.find('tbody tr').not('.tdw-empty-filter-row');
+        var $matches = $rows.filter(function () { return $(this).attr('data-filtered-out') !== 'true'; });
+        var totalPages = Math.max(1, Math.ceil($matches.length / size));
+        var current = Math.min(Math.max(parseInt(page || $table.data('page') || 1, 10), 1), totalPages);
+        $table.data('page', current);
+        $rows.hide();
+        $matches.slice((current - 1) * size, current * size).show();
+        var $nav = $table.closest('.tdw-table-wrapper').find('[data-pagination-for="' + $table.attr('id') + '"]');
+        if (!$nav.length) return;
+        if ($matches.length <= size) { $nav.empty().hide(); return; }
+        var html = '<span class="tdw-pagination-count">' + current + ' / ' + totalPages + '</span>';
+        html += '<button type="button" class="btn btn-sm tdw-btn-outline" data-page-prev' + (current === 1 ? ' disabled' : '') + '>‹</button>';
+        for (var i = 1; i <= totalPages; i++) {
+            html += '<button type="button" class="btn btn-sm ' + (i === current ? 'tdw-btn-primary' : 'tdw-btn-outline') + '" data-page-number="' + i + '" aria-label="' + text('Page ', 'Page ') + i + '"' + (i === current ? ' aria-current="page"' : '') + '>' + i + '</button>';
+        }
+        html += '<button type="button" class="btn btn-sm tdw-btn-outline" data-page-next' + (current === totalPages ? ' disabled' : '') + '>›</button>';
+        $nav.html(html).show();
+    }
+
+    $('table.tdw-js-table[data-page-size]').each(function () { actualiserPagination($(this), 1); });
+    $(document).on('click', '[data-page-number], [data-page-prev], [data-page-next]', function () {
+        var $button = $(this);
+        var $nav = $button.closest('.tdw-table-pagination');
+        var $table = $('#' + $nav.attr('data-pagination-for'));
+        if (!$table.length || $button.prop('disabled')) return;
+        var page = parseInt($table.data('page') || 1, 10);
+        if ($button.is('[data-page-number]')) page = parseInt($button.attr('data-page-number'), 10);
+        if ($button.is('[data-page-prev]')) page--;
+        if ($button.is('[data-page-next]')) page++;
+        actualiserPagination($table, page);
+    });
+
     // --- 1. Filtrage par colonne avec jQuery (Objectif 6) ---
     $(document).on('input', '.tdw-col-search', function () {
         var $input = $(this);
@@ -401,10 +445,10 @@ $(document).ready(function () {
             }
 
             if (match) {
-                $row.show();
+                $row.attr('data-filtered-out', 'false');
                 visibleCount++;
             } else {
-                $row.hide();
+                $row.attr('data-filtered-out', 'true').hide();
             }
         });
 
@@ -417,6 +461,7 @@ $(document).ready(function () {
                 '</td></tr>'
             );
         }
+        actualiserPagination($table, 1);
     });
 
     // --- 2. Tri par colonne avec jQuery (Objectif 6) ---
@@ -460,6 +505,7 @@ $(document).ready(function () {
         $.each(rows, function (_, row) {
             $tbody.append(row);
         });
+        actualiserPagination($table, 1);
     });
 
     // --- 3. Bascule de mode « Projet confidentiel » dans le formulaire de proposition ---
@@ -499,7 +545,7 @@ $(document).ready(function () {
             if (this.hidden && this.selected) $('#id_appel').val('');
         });
         var facultatif = $('[name=id_nature] option:selected, #id_programme option:selected').is('[data-budget-requis="0"]');
-        $('#hint-budget-nature').text(facultatif ? 'Budget facultatif.' : 'Budget estimé requis au dépôt.');
+        $('#hint-budget-nature').text(facultatif ? text('Budget facultatif.', 'Budget is optional.') : text('Budget estim\u00e9 requis au d\u00e9p\u00f4t.', 'An estimated budget is required for submission.'));
     }
     if ($('#budget_estime').length) {
         $('#id_portee, #id_programme, [name=id_nature]').on('change', actualiserFinancement);
@@ -514,17 +560,17 @@ $(document).ready(function () {
         var $status = $('#ajax-equipes-status');
 
         $btn.prop('disabled', true);
-        $status.text('Actualisation en cours...');
+        $status.text(text('Actualisation en cours...', 'Refreshing...'));
 
         $.getJSON(url, function (resp) {
             if (resp && resp.success && resp.data && resp.data.html) {
                 $('#conteneur-table-equipes').html(resp.data.html);
-                $status.text('Tableau synchronisé (' + resp.data.count + ' lignes).');
+                $status.text(en ? 'Table synchronised (' + resp.data.count + ' rows).' : 'Tableau synchronis\u00e9 (' + resp.data.count + ' lignes).');
             } else {
-                $status.text('Impossible d\'actualiser le tableau.');
+                $status.text(en ? 'The table could not be refreshed.' : "Impossible d\'actualiser le tableau.");
             }
         }).fail(function () {
-            $status.text('Erreur réseau lors de la requête Ajax.');
+            $status.text(en ? 'Network error during the Ajax request.' : 'Erreur r?seau lors de la requ?te Ajax.');
         }).always(function () {
             $btn.prop('disabled', false);
         });
@@ -539,7 +585,7 @@ $(document).ready(function () {
         var query = $.param($('#consultation-filters').serializeArray().filter(function (field) {
             return field.name !== 'c' && field.name !== 'a';
         }));
-        $button.prop('disabled', true).text('Actualisation...');
+        $button.prop('disabled', true).text(text('Actualisation...', 'Refreshing...'));
         $.getJSON(url + '&' + query, function (resp) {
             if (resp && resp.success && resp.data) {
                 var $fields = $('#project-fields').empty();
@@ -551,12 +597,13 @@ $(document).ready(function () {
                 history.replaceState(null, '', '?' + search);
                 $('#export-csv').attr('href', 'index.php?c=consultation&a=csv&' + query);
                 $('#consultation-table').html(resp.data.html);
-                $('#consultation-count').text(resp.data.count + (resp.data.count === 1 ? ' résultat' : ' résultats'));
+                actualiserPagination($('#dossiers'), 1);
+                $('#consultation-count').text(resp.data.count + (resp.data.count === 1 ? (en ? ' result' : ' r?sultat') : (en ? ' results' : ' r?sultats')));
             }
         }).fail(function (xhr) {
-            $('#consultation-count').text((xhr.responseJSON && xhr.responseJSON.message) || 'Erreur lors de la recherche');
+            $('#consultation-count').text((xhr.responseJSON && xhr.responseJSON.message) || text('Erreur lors de la recherche', 'Search failed'));
         }).always(function () {
-            $button.prop('disabled', false).text('Filtrer');
+            $button.prop('disabled', false).text(text('Filtrer', 'Filter'));
         });
     });
 
@@ -601,13 +648,179 @@ $(document).ready(function () {
             $rubriques.attr('aria-expanded', 'false').trigger('focus');
         }
     });
-    $('form').on('submit', function (event) {
-        var bouton = event.originalEvent.submitter;
-        if (bouton && bouton.dataset.confirm && !window.confirm(bouton.dataset.confirm)) {
-            event.preventDefault();
+    var $confirmModal = $('#tdw-confirm-modal');
+    var $confirmDialog = $confirmModal.find('.tdw-confirm-dialog');
+    var $confirmMessage = $('#tdw-confirm-message');
+    var $confirmTitle = $('#tdw-confirm-title');
+    var $confirmCancel = $('#tdw-confirm-cancel');
+    var $confirmAccept = $('#tdw-confirm-accept');
+    var confirmState = null;
+
+    function fermerConfirmation(restaurerFocus) {
+        if (!$confirmModal.length || $confirmModal.prop('hidden')) {
+            return;
         }
+        $confirmModal.prop('hidden', true);
+        var precedent = confirmState ? confirmState.bouton : null;
+        confirmState = null;
+        if (restaurerFocus && precedent && typeof precedent.focus === 'function') {
+            precedent.focus();
+        }
+    }
+
+    if ($confirmModal.length) {
+        var estAnglais = document.documentElement.lang === 'en';
+        $confirmTitle.text(estAnglais ? 'Confirmation required' : 'Confirmation requise');
+        $confirmCancel.text(estAnglais ? 'Cancel' : 'Annuler');
+        $confirmAccept.text(estAnglais ? 'Confirm' : 'Confirmer');
+
+        $confirmCancel.on('click', function () {
+            fermerConfirmation(true);
+        });
+        $confirmModal.on('click', function (event) {
+            if (event.target === this) {
+                fermerConfirmation(true);
+            }
+        });
+        $confirmAccept.on('click', function () {
+            var state = confirmState;
+            fermerConfirmation(false);
+            if (!state) {
+                return;
+            }
+            state.form.dataset.confirmBypass = '1';
+            if (typeof state.form.requestSubmit === 'function') {
+                state.form.requestSubmit(state.bouton);
+            } else {
+                state.form.submit();
+            }
+        });
+        $(document).on('keydown', function (event) {
+            if (event.key === 'Escape' && !$confirmModal.prop('hidden')) {
+                event.preventDefault();
+                fermerConfirmation(true);
+            }
+        });
+    }
+
+    $(document).on('submit', 'form', function (event) {
+        var form = this;
+        if (form.dataset.confirmBypass === '1') {
+            delete form.dataset.confirmBypass;
+            return;
+        }
+        var bouton = event.originalEvent ? event.originalEvent.submitter : null;
+        if (!bouton || !bouton.dataset.confirm) {
+            return;
+        }
+        if (!$confirmModal.length) {
+            if (!window.confirm(bouton.dataset.confirm)) {
+                event.preventDefault();
+            }
+            return;
+        }
+        event.preventDefault();
+        confirmState = { form: form, bouton: bouton };
+        var danger = $(bouton).hasClass('btn-outline-danger') || $(bouton).hasClass('btn-danger');
+        $confirmDialog.toggleClass('is-danger', danger);
+        $confirmAccept
+            .toggleClass('tdw-confirm-btn-danger', danger)
+            .toggleClass('tdw-btn-primary', !danger);
+        $confirmMessage.text(bouton.dataset.confirm);
+        $confirmModal.prop('hidden', false);
+        $confirmAccept.trigger('focus');
     });
     $('[data-imprimer]').on('click', function () { window.print(); });
+
+    // --- Filtrage interactif du registre des appels à projets ---
+    $('[data-calls-ledger]').each(function () {
+        var $ledger = $(this);
+        var activeProgramme = String($ledger.attr('data-active-programme') || '');
+        var $pills = $ledger.find('[data-call-filter]');
+        var $toggleClosed = $ledger.find('#toggle-closed-calls');
+        var $openList = $ledger.find('#calls-open-list');
+        var $closedSection = $ledger.find('#calls-closed-section');
+        var $emptyMsg = $ledger.find('#calls-filter-empty');
+        var $openCount = $ledger.find('[data-ledger-open-count]');
+
+        function appliquerFiltreAppels() {
+            var showClosed = $toggleClosed.is(':checked');
+            var visibleOpen = 0;
+            var visibleClosed = 0;
+
+            $ledger.find('[data-call-row]').each(function () {
+                var $row = $(this);
+                var prog = String($row.attr('data-programme') || '');
+                var isOpen = $row.attr('data-ouvert') === '1';
+                var matches = activeProgramme === '' || prog.toLowerCase() === activeProgramme.toLowerCase();
+                $row.toggle(matches);
+                if (matches) {
+                    if (isOpen) visibleOpen++;
+                    else visibleClosed++;
+                }
+            });
+
+            $openList.toggle(visibleOpen > 0);
+            $openCount.text(visibleOpen);
+            $closedSection.prop('hidden', !showClosed || visibleClosed === 0);
+            $emptyMsg.prop('hidden', (visibleOpen + (showClosed ? visibleClosed : 0)) > 0);
+        }
+
+        $pills.on('click', function () {
+            activeProgramme = String($(this).attr('data-call-filter') || '');
+            $pills.removeClass('is-active');
+            $(this).addClass('is-active');
+            appliquerFiltreAppels();
+        });
+        $toggleClosed.on('change', appliquerFiltreAppels);
+        appliquerFiltreAppels();
+    });
+
+    // --- Filtrage interactif et bascule Grille/Tableau des projets suivis ---
+    $('[data-projets-showcase]').each(function () {
+        var $wrap = $(this);
+        var activeProg = String($wrap.attr('data-active-prog') || '');
+        var activePortee = String($wrap.attr('data-active-portee') || '');
+        var activeNature = String($wrap.attr('data-active-nature') || '');
+        var $pills = $wrap.find('[data-proj-filter-type]');
+        var $cards = $wrap.find('[data-proj-card]');
+        var $empty = $wrap.find('#projets-filter-empty');
+
+        function appliquerFiltreProjets() {
+            var visible = 0;
+            $cards.each(function () {
+                var $c = $(this);
+                var okProg = activeProg === '' || String($c.attr('data-prog') || '').toLowerCase() === activeProg.toLowerCase();
+                var okPortee = activePortee === '' || String($c.attr('data-portee') || '').toLowerCase() === activePortee.toLowerCase();
+                var okNature = activeNature === '' || String($c.attr('data-nature') || '').toLowerCase() === activeNature.toLowerCase();
+                var match = okProg && okPortee && okNature;
+                $c.toggle(match);
+                if (match) visible++;
+            });
+            $empty.prop('hidden', visible > 0);
+        }
+
+        $pills.on('click', function () {
+            var type = String($(this).attr('data-proj-filter-type') || '');
+            var val = String($(this).attr('data-proj-filter-val') || '');
+            activeProg = type === 'prog' ? val : '';
+            activePortee = type === 'portee' ? val : '';
+            activeNature = type === 'nature' ? val : '';
+            $pills.removeClass('is-active');
+            $(this).addClass('is-active');
+            appliquerFiltreProjets();
+        });
+
+        $wrap.find('[data-proj-view]').on('click', function () {
+            var view = $(this).attr('data-proj-view');
+            $wrap.find('[data-proj-view]').removeClass('is-active');
+            $(this).addClass('is-active');
+            $('#projets-grid-view').prop('hidden', view !== 'grid');
+            $('#projets-table-view').prop('hidden', view !== 'table');
+        });
+
+        appliquerFiltreProjets();
+    });
     $rubriques.on('click', function () {
         fermerMenu();
         var open = this.getAttribute('aria-expanded') === 'true';

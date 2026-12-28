@@ -8,8 +8,8 @@ if (!defined('TDW_APP')) {
  * Modèle de gestion des comptes utilisateurs :
  * - Authentification (admin/admin, user/user, gestionnaires ESI/ESTIN/USTHB, ministère)
  * - Inscription réservée aux domaines institutionnels (blocage Gmail/Yahoo/Outlook + liste blanche admin)
- * - Confirmation d'adresse électronique sous 24h (purge paresseuse automatique au-delà de 24h)
- * - Approbation du rattachement du chercheur par le gestionnaire de l'établissement
+ * - Les demandes sont approuvées par l'administration avant la première connexion
+ * - Le délai d'expiration automatique des demandes est désactivé temporairement
  */
 class UtilisateurModel extends Model
 {
@@ -32,30 +32,12 @@ class UtilisateurModel extends Model
     ];
 
     /**
-     * Seule suppression physique autorisée par le cahier des charges :
-     * supprime les comptes dont le courriel n'a pas été confirmé dans les 24 heures suivant leur création.
+     * Ancien point d'extension de la purge. Il reste désactivé pendant la validation manuelle.
      */
     public function purgerComptesNonConfirmesExpirant(): int
     {
-        $delaiVal = $this->fetchScalar(
-            'SELECT valeur FROM parametre_site WHERE cle = :cle LIMIT 1',
-            [':cle' => 'delai_confirmation_heures']
-        );
-        $heures = (is_numeric($delaiVal) && (int) $delaiVal > 0)
-            ? (int) $delaiVal
-            : Config::CONFIRMATION_DELAY_HOURS;
-
-        return $this->executeStatement(
-            'DELETE FROM utilisateur
-             WHERE email_confirme_le IS NULL
-               AND login NOT IN (:admin_login, :user_login)
-               AND created_at < DATE_SUB(NOW(), INTERVAL :heures HOUR)',
-            [
-                ':admin_login' => 'admin',
-                ':user_login' => 'user',
-                ':heures' => $heures,
-            ]
-        );
+        // Expiration automatique d?sactiv?e temporairement. L'administrateur confirme les demandes.
+        return 0;
     }
 
     /**
@@ -203,7 +185,7 @@ class UtilisateurModel extends Model
     }
 
     /**
-     * Crée un nouveau compte chercheur (porteur) en attente de confirmation courriel (24h) et d'approbation établissement.
+     * Crée un nouveau compte chercheur (porteur) en attente d'approbation administrative.
      */
     public function creerCompteChercheur(array $data): array
     {
@@ -212,7 +194,6 @@ class UtilisateurModel extends Model
             [':code' => 'porteur']
         );
 
-        $token = bin2hex(random_bytes(24));
         $passwordHash = password_hash((string) $data['mot_de_passe'], PASSWORD_BCRYPT);
 
         $this->executeStatement(
@@ -221,7 +202,7 @@ class UtilisateurModel extends Model
                  email_confirme_le, token_confirmation, statut_adhesion, actif)
              VALUES
                 (:login, :email, :mdp, :nom, :prenom, :grade, :id_role, :id_etab,
-                 NULL, :token, :statut_adh, 1)',
+                 NOW(), NULL, :statut_adh, 1)',
             [
                 ':login' => strtolower(trim((string) $data['login'])),
                 ':email' => strtolower(trim((string) $data['email'])),
@@ -231,23 +212,21 @@ class UtilisateurModel extends Model
                 ':grade' => trim((string) $data['grade']),
                 ':id_role' => $idRolePorteur,
                 ':id_etab' => (int) $data['id_etablissement'],
-                ':token' => $token,
                 ':statut_adh' => 'en_attente',
             ]
         );
 
         return [
             'id_utilisateur' => $this->lastInsertId(),
-            'token' => $token,
+            'token' => '',
         ];
     }
 
     /**
-     * Confirme l'adresse électronique via le jeton envoyé à l'inscription (si le délai de 24h n'est pas écoulé).
+     * Conserve la compatibilité avec les anciens liens de confirmation.
      */
     public function confirmerEmailParToken(string $token): array
     {
-        $this->purgerComptesNonConfirmesExpirant();
 
         $cleanToken = trim($token);
         if ($cleanToken === '' || strlen($cleanToken) < 16) {
@@ -265,7 +244,7 @@ class UtilisateurModel extends Model
         if ($user === null) {
             return [
                 'succes' => false,
-                'message' => 'Ce lien de confirmation est invalide, déjà utilisé ou expiré au-delà du délai de 24 heures.',
+                'message' => 'Ce lien de confirmation est invalide ou déjà utilisé.',
             ];
         }
 
@@ -310,7 +289,7 @@ class UtilisateurModel extends Model
                 INNER JOIN role r ON r.id_role = u.id_role
                 LEFT JOIN etablissement e ON e.id_etablissement = u.id_etablissement
                 WHERE r.code = :role_code
-                  AND u.actif = 1 AND u.archived_at IS NULL AND u.email_confirme_le IS NOT NULL
+                  AND u.actif = 1 AND u.archived_at IS NULL
                   AND u.statut_adhesion = :statut';
 
         $params = [
@@ -345,7 +324,7 @@ class UtilisateurModel extends Model
                     approuve_par = :approbateur,
                     approuve_le = NOW()
                 WHERE id_utilisateur = :id_cible AND actif = 1 AND archived_at IS NULL
-                  AND statut_adhesion = \'en_attente\' AND email_confirme_le IS NOT NULL';
+                  AND statut_adhesion = \'en_attente\'';
 
         $params = [
             ':statut' => $nouveauStatut,

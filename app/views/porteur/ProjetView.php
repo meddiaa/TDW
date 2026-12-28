@@ -175,7 +175,7 @@ class ProjetView extends View
             . '<label class="form-label" for="recommandations">Recommandations</label>'
             . '<textarea class="form-control"  id="recommandations" name="recommandations" rows="2"></textarea></div>'
             . '<div class="col-12">'
-            . '<button class="btn tdw-btn-primary" type="submit">Enregistrer le retour</button></div></form>';
+            . '<button class="btn tdw-btn-primary" type="submit" data-confirm="Enregistrer définitivement ce retour externe ?">Enregistrer le retour</button></div></form>';
     }
 
     private function actions(): string
@@ -187,7 +187,7 @@ class ProjetView extends View
                 . '<p>Après assignation, ' . self::e($p['porteur_nom']) . ' pourra compléter le dossier.</p>'
                 . '<form method="post" action="' . self::e(self::url('projet', 'assigner')) . '">' . Csrf::field()
                 . '<input type="hidden" name="id_projet" value="' . (int) $p['id_projet'] . '">'
-                . '<button class="btn tdw-btn-primary">Assigner au porteur</button></form></section>';
+                . '<button class="btn tdw-btn-primary" data-confirm="Assigner officiellement ce dossier confidentiel au porteur ?">Assigner au porteur</button></form></section>';
         }
         $html = '<div class="tdw-panel p-4"><h2 class="h5">Actions du porteur</h2>';
         if (Auth::hasRole('porteur') && (int) $p['id_porteur'] === (int) Auth::id()) {
@@ -205,14 +205,14 @@ class ProjetView extends View
             foreach ($next as $code) { $label = ['brouillon' => 'Passer en brouillon', 'preparation' => 'Passer en préparation', 'soumis' => 'Soumettre', 'evaluation' => 'Déclarer la mise en évaluation', 'revision_demandee' => 'Reprendre en préparation'][$code]; $html .= '<form action="' . self::e(self::url('projet', 'transitionner')) . '" method="post" class="mb-2">' . Csrf::field() . '<input type="hidden" name="id_projet" value="' . (int) $p['id_projet'] . '">'
             . '<input type="hidden" name="nouveau_statut" value="' . self::e($code) . '">'
             . '<input class="form-control form-control-sm mb-2" name="commentaire" aria-label="Commentaire de transition" placeholder="Commentaire de transition" required>'
-            . '<button class="btn btn-sm tdw-btn-primary w-100">' . $label . '</button></form>'; }
+            . '<button class="btn btn-sm tdw-btn-primary w-100"' . ($code === 'soumis' ? ' data-confirm="Confirmer la soumission ? Les champs seront verrouillés."' : ($code === 'evaluation' ? ' data-confirm="Déclarer la mise en évaluation externe ?"' : '')) . '>' . $label . '</button></form>'; }
             if (!$p['date_soumission'] && in_array($p['statut_code'], ['intention', 'brouillon', 'preparation'], true)) {
                 if ($this->editable()) $html .= $this->abandon((int) $p['id_projet']);
                 $operation = $p['archived_at'] ? 'restaurer' : 'archiver';
                 $label = $p['archived_at'] ? 'Restaurer ce dossier' : 'Archiver ce dossier';
                 $html .= '<form action="' . self::e(self::url('projet', 'archiver')) . '" method="post">' . Csrf::field() . '<input type="hidden" name="id_projet" value="' . (int) $p['id_projet'] . '">'
             . '<input type="hidden" name="operation" value="' . $operation . '">'
-            . '<button class="btn btn-sm btn-outline-secondary w-100">' . $label . '</button></form>';
+            . '<button class="btn btn-sm btn-outline-secondary w-100" data-confirm="' . ($p['archived_at'] ? 'Restaurer ce dossier dans vos projets actifs ?' : 'Archiver ce dossier ? Il restera restaurable depuis vos archives.') . '">' . $label . '</button></form>';
             }
         } else { return ''; }
         return $html . '</div>';

@@ -306,6 +306,7 @@ INSERT INTO page_publique (titre, contenu, ordre, publie) VALUES
 ('Suivre une soumission', 'Dans « Mes dossiers », ouvrez « Déjà soumis ». La fiche indique la date de décision attendue et la date limite de saisie du retour. Après cette échéance, le gestionnaire prend le relais.', 3, 1);
 INSERT INTO parametre_site (cle,valeur,description) VALUES
 ('nom_court','Projets Universitaires DZ','nom court'),
+('langue_defaut','fr','Langue par défaut du site'),
 ('texte_pied','Ministère de l’Enseignement Supérieur et de la Recherche Scientifique — Suivi national des projets universitaires de recherche et de coopération internationale.','texte pied'),
 ('couleur_principale','#0f2336','couleur principale'),
 ('couleur_action','#0b6e4f','couleur action'),

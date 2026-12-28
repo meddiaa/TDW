@@ -11,7 +11,7 @@ class StatistiqueView extends View
         $context['rubrique'] = $this->vue;
         $context['filtresBilan'] = $this->filtres;
         $titres = ['suivi' => 'Tableau de bord national', 'comparaison' => 'Répartition des projets et partenaires',
-            'analyse' => 'Échecs et accompagnement'];
+            'analyse' => 'Échecs et accompagnement', 'qualite' => 'Qualité et fiabilité des données'];
         $titre = $titres[$this->vue];
         $html = '<section class="container tdw-section bilan">'
             . EnteteEspaceView::avecRetour($titre)
@@ -62,7 +62,77 @@ class StatistiqueView extends View
         if ($this->vue === 'analyse') {
             return $this->analyse($data, $n);
         }
+        if ($this->vue === 'qualite') {
+            return $this->qualite($data);
+        }
         return $this->repartitions($data, $n);
+    }
+
+    private function qualite(array $data): string
+    {
+        $q = $data['resumeQualite'];
+        $etabs = $data['etabs'];
+        $alertes = $data['alertes'];
+
+        $resume = '<dl class="bilan-resume">'
+            . '<div><dt>Complétude moyenne</dt><dd>' . $q['score_global'] . ' %</dd><small>' . $q['audites'] . ' dossiers contrôlés</small></div>'
+            . '<div><dt>Soumissions justifiées</dt><dd>' . $q['taux_doc_soumis'] . ' %</dd><small>' . $q['soumis_avec_doc'] . ' sur ' . $q['soumis_total'] . ' avec pièce jointe</small></div>'
+            . '<div><dt>Retours en retard</dt><dd>' . $q['retours_retard'] . '</dd><small>Sans retour externe après échéance</small></div>'
+            . '<div><dt>Relais gestionnaire</dt><dd>' . $q['taux_relais'] . ' %</dd><small>' . $q['retours_relais'] . ' sur ' . $q['retours_total'] . ' retours saisis en relais</small></div>'
+            . '<div><dt>Échecs sans cause</dt><dd>' . $q['echecs_sans_cause'] . '</dd><small>Refus ou abandons à qualifier</small></div>'
+            . '<div><dt>Dossiers inactifs</dt><dd>' . $q['inactifs'] . '</dd><small>Sans mise à jour depuis +30 jours</small></div>'
+            . '</dl>';
+
+        $graphRows = [];
+        $rowsEtab = [];
+        foreach ($etabs as $e) {
+            $graphRows[] = ['libelle' => $e['sigle'], 'score' => $e['score']];
+            $rowsEtab[] = [
+                'sigle' => $e['sigle'],
+                'total' => $e['total'],
+                'score' => $e['score'] . ' %',
+                'sans_resume' => $e['sans_resume'],
+                'sans_programme' => $e['sans_programme'],
+                'sans_budget' => $e['sans_budget'],
+                'sans_equipe' => $e['sans_equipe'],
+                'sans_doc' => $e['sans_doc'],
+                'retards' => $e['retards'],
+            ];
+        }
+
+        $chart = GraphiqueView::render(
+            'qualite-etablissements',
+            'Complétude des déclarations par établissement',
+            'bar',
+            $graphRows,
+            ['libelle' => 'Établissement', 'score' => 'Complétude (%)']
+        );
+
+        $tableEtabs = (new TableView('qualite-etabs', [
+            ['key' => 'sigle', 'label' => 'Établissement'],
+            ['key' => 'total', 'label' => 'Dossiers'],
+            ['key' => 'score', 'label' => 'Complétude'],
+            ['key' => 'sans_resume', 'label' => 'Sans résumé'],
+            ['key' => 'sans_programme', 'label' => 'Sans programme'],
+            ['key' => 'sans_budget', 'label' => 'Sans budget'],
+            ['key' => 'sans_equipe', 'label' => 'Sans équipe'],
+            ['key' => 'sans_doc', 'label' => 'Sans pièce'],
+            ['key' => 'retards', 'label' => 'Retours en retard'],
+        ], $rowsEtab, false))->render();
+
+        $tableAlertes = (new TableView('qualite-alertes', [
+            ['key' => 'code', 'label' => 'Code'],
+            ['key' => 'sigle', 'label' => 'Établissement'],
+            ['key' => 'titre', 'label' => 'Projet'],
+            ['key' => 'statut', 'label' => 'Statut'],
+            ['key' => 'score', 'label' => 'Complétude'],
+            ['key' => 'manquants', 'label' => 'Éléments manquants'],
+        ], $alertes, true, 'Toutes les déclarations de cette sélection sont complètes.'))->render();
+
+        return $resume . $this->onglets([
+            'etabs' => ['Par établissement', $chart . $tableEtabs],
+            'alertes' => ['Dossiers à compléter (' . count($alertes) . ')', $tableAlertes],
+        ]);
     }
 
     private function synthese(array $chiffres): string

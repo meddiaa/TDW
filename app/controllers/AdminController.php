@@ -3,6 +3,29 @@ if (!defined('TDW_APP')) { http_response_code(403); exit('Accès direct interdit
 
 class AdminController extends Controller
 {
+    public function journal(): void
+    {
+        $this->requireRole('admin');
+        (new AuditView())->render($this->buildPublicContext(), (new AuditModel())->latest());
+    }
+
+    public function messages(): void
+    {
+        $this->requireRole('admin');
+        $model = new ContactModel();
+        if ($this->isPost()) {
+            $this->requireCsrf();
+            $id = filter_var($_POST['id_message'] ?? 0, FILTER_VALIDATE_INT);
+            $lu = ($_POST['lu'] ?? '1') === '1';
+            if ($id && $id > 0) {
+                $model->marquerLu($id, $lu);
+                Session::flash('success', 'État du message mis à jour.');
+            }
+            $this->redirect(View::url('admin', 'messages'));
+        }
+        (new MessageView())->render($this->buildPublicContext(), $model->lister());
+    }
+
     public function index(): void
     {
         $this->requireRole('admin');
@@ -25,6 +48,11 @@ class AdminController extends Controller
                     'delai_retour_jours' => Saisie::entier('delai_retour_jours', 1, 365),
                     'limite_actualites' => Saisie::entier('limite_actualites', 1, 20),
                 ];
+                $langueDefaut = strtolower(Saisie::texte('langue_defaut', 5));
+                if (!in_array($langueDefaut, ['fr', 'en'], true)) {
+                    throw new InvalidArgumentException('Langue par défaut non prise en charge.');
+                }
+                $p['langue_defaut'] = $langueDefaut;
                 foreach (ContenuModel::LIBELLES as $cle => $libelle) {
                     $p[$cle] = Saisie::texte($cle, 100);
                 }
@@ -37,6 +65,7 @@ class AdminController extends Controller
                 }
                 if (isset($_POST['retirer_logo'])) $p['logo_site'] = '';
                 (new AdminModel())->parametres($p);
+                $this->audit('parametres_site', 'Mise à jour de l’accueil et des paramètres du site.', 'parametre_site', null);
                 Session::flash('success', 'Paramètres enregistrés.');
                 $this->redirect(View::url('admin'));
             } catch (PDOException $e) {
@@ -81,6 +110,7 @@ class AdminController extends Controller
             $archiver = ($_POST['basculer_etat'] === 'archiver');
             if ($cible && isset($rows[$cible])) {
                 $model->basculerArchivage($table, $cible, $archiver);
+                $this->audit($archiver ? 'archivage_referentiel' : 'restauration_referentiel', ($archiver ? 'Retrait' : 'Restauration') . ' dans ' . $table . '.', $table, $cible);
                 Session::flash('success', $archiver ? 'Partenaire retiré de la vitrine publique.' : 'Partenaire restauré dans la vitrine publique.');
             }
             $this->redirect($url);
@@ -90,6 +120,7 @@ class AdminController extends Controller
             try {
                 $data = $this->valider($table, $id, $rows, $options);
                 $model->enregistrer($table, $id, $data);
+                $this->audit($id ? 'modification_referentiel' : 'creation_referentiel', ($id ? 'Modification' : 'Ajout') . ' dans ' . $table . '.', $table, $id ?: null);
                 Session::flash('success', 'Enregistrement effectué.');
                 $this->redirect($url);
             } catch (PDOException $e) {

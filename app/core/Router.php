@@ -25,9 +25,7 @@ class Router
 
     public function dispatch(): void
     {
-        // Purge paresseuse des comptes dont le courriel n'a pas été confirmé sous 24 heures
         $utilisateurModel = new UtilisateurModel();
-        $utilisateurModel->purgerComptesNonConfirmesExpirant();
 
         if (Auth::check()) {
             $user = $utilisateurModel->trouverParId(Auth::id());

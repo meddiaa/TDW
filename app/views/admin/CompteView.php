@@ -121,9 +121,16 @@ class CompteView extends GestionView
         $html = '<form class="gestion-actions" method="post" action="' . self::e(self::url('compte', 'etat', $this->filtres)) . '">'
             . Csrf::field() . '<input type="hidden" name="id" value="' . $id . '">' . $html;
         foreach ($actions as $code => $label) {
-            $message = $label . ' le compte de ' . $u['prenom'] . ' ' . $u['nom'] . ' ?';
-            if ($code === 'archiver') $message .= ' L’accès sera supprimé et les projets conservés.';
-            if ($code === 'restaurer') $message .= ' Le compte restera suspendu jusqu’à sa réactivation.';
+            if (Language::current() === 'en') {
+                $verb = ['suspendre' => 'Suspend', 'reactiver' => 'Reactivate', 'archiver' => 'Archive', 'restaurer' => 'Restore'][$code] ?? $label;
+                $message = $verb . ' the account of ' . $u['prenom'] . ' ' . $u['nom'] . '?';
+                if ($code === 'archiver') $message .= ' Access will be removed and projects preserved.';
+                if ($code === 'restaurer') $message .= ' The account will remain suspended until reactivated.';
+            } else {
+                $message = $label . ' le compte de ' . $u['prenom'] . ' ' . $u['nom'] . ' ?';
+                if ($code === 'archiver') $message .= ' L’accès sera supprimé et les projets conservés.';
+                if ($code === 'restaurer') $message .= ' Le compte restera suspendu jusqu’à sa réactivation.';
+            }
             $html .= '<button class="btn ' . ($code === 'archiver' ? 'btn-outline-danger' : 'tdw-btn-outline')
                 . '" name="operation" value="' . $code . '" data-confirm="' . self::e($message) . '">' . $label . '</button>';
         }
