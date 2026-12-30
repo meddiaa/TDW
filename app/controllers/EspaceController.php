@@ -8,7 +8,7 @@ class EspaceController extends Controller
 {
     public function index(): void
     {
-        $this->requireAuth();
+        $this->requireRole(['porteur', 'gestionnaire']);
         $projectModel = new ProjetModel();
         $options = [];
         if (Auth::hasRole('porteur')) {
@@ -24,6 +24,14 @@ class EspaceController extends Controller
             $date = ProjetModel::echeance($projet, $delai);
             if ($date) {
                 $context['projets'][$i]['jours_restants'] = (int) (new DateTimeImmutable('today'))->diff($date)->format('%r%a');
+                $jours = $context['projets'][$i]['jours_restants'];
+                if (in_array($jours, [7, 3, 1], true)) {
+                    $cleAlerte = 'echeance_' . $projet['id_projet'] . '_' . $jours . '_' . date('Y-m-d');
+                    if (!Session::get($cleAlerte, false)) {
+                        Session::set($cleAlerte, true);
+                        Session::flash('info', 'Échéance proche : il reste ' . $jours . ' jour' . ($jours > 1 ? 's' : '') . ' pour saisir le retour externe.');
+                    }
+                }
             }
         }
         $context['liste'] = Auth::listeDossiers($_GET['liste'] ?? '');

@@ -17,7 +17,7 @@ class EspaceView extends View
         }
         $onglets = ['' => 'Tous', 'preparation' => 'En préparation', 'soumis' => 'Déjà soumis',
             'retard' => 'Retours en retard', 'clotures' => 'Clos sans dépôt'];
-        if (Auth::hasRole(['gestionnaire', 'admin'])) {
+        if (Auth::hasRole('gestionnaire')) {
             $onglets['assignation'] = 'À assigner';
         }
         $groupes = array_fill_keys(array_keys($onglets), []);

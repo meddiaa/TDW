@@ -65,6 +65,8 @@ abstract class Controller
     {
         $this->requireAuth();
         if (!Auth::hasRole($roles)) {
+            $roleTexte = is_array($roles) ? implode(',', $roles) : $roles;
+            $this->journalAudit('action_refusee', 'Accès refusé. Rôle requis : ' . $roleTexte . '.', 'controle', null);
             if ($this->isAjax()) {
                 $this->jsonResponse(false, null, 'Droits insuffisants pour cette action.', 403);
             }
@@ -84,7 +86,7 @@ abstract class Controller
         ];
     }
 
-    protected function audit(string $action, string $description, ?string $type = null, ?int $target = null): void
+    protected function journalAudit(string $action, string $description, ?string $type = null, ?int $target = null): void
     {
         (new AuditModel())->record($action, $description, $type, $target);
     }

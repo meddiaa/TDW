@@ -7,10 +7,14 @@ class AuditModel extends Model
     public function record(string $action, string $description, ?string $type = null, ?int $target = null): void
     {
         try {
+            $user = Auth::user();
+            $role = (string) ($user['role_code'] ?? 'inconnu');
+            $etablissement = trim((string) ($user['etablissement_sigle'] ?? ''));
+            $contexte = '[role=' . $role . ($etablissement !== '' ? '; etablissement=' . $etablissement : '') . '] ';
             $this->executeStatement(
                 'INSERT INTO journal_audit (id_utilisateur, action, description, cible_type, cible_id, adresse_ip, agent, created_at)
                  VALUES (:utilisateur, :action, :description, :type, :cible, :ip, :agent, NOW())',
-                [':utilisateur' => Auth::id(), ':action' => $action, ':description' => $description,
+                [':utilisateur' => Auth::id(), ':action' => $action, ':description' => mb_substr($contexte . $description, 0, 255),
                  ':type' => $type, ':cible' => $target, ':ip' => substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45),
                  ':agent' => substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255)]
             );

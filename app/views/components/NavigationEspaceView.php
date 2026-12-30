@@ -13,7 +13,10 @@ class NavigationEspaceView extends View
     public function render(): string
     {
         $porteur = Auth::hasRole('porteur');
-        $menu = $this->lien('dossiers', Language::t($porteur ? 'my_files' : 'files_list'), Auth::dashboardUrl());
+        $menu = '';
+        if ($porteur || Auth::hasRole('gestionnaire')) {
+            $menu .= $this->lien('dossiers', Language::t($porteur ? 'my_files' : 'files_list'), Auth::dashboardUrl());
+        }
         if ($porteur) {
             $nombre = (int) ($this->context['notifications_non_lues'] ?? 0);
             $menu .= $this->lien('nouveau', 'Déclarer un dossier', self::url('espace', 'nouveau'));

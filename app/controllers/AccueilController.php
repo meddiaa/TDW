@@ -41,7 +41,7 @@ class AccueilController extends Controller
             $sujet = Saisie::texte('sujet', 180);
             $message = Saisie::texte('message', 3000);
             $id = (new ContactModel())->envoyer($nom, $email, $sujet, $message);
-            $this->audit('message_contact', 'Nouveau message de contact : ' . $sujet . '.', 'message_contact', $id);
+            $this->journalAudit('message_contact', 'Nouveau message de contact : ' . $sujet . '.', 'message_contact', $id);
             Session::flash('success', Language::t('contact_sent'));
         } catch (InvalidArgumentException $e) {
             Session::flash('error', $e->getMessage());

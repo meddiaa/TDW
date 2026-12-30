@@ -556,17 +556,17 @@ class ProjetModel extends Model
         );
     }
 
-    public function assigner(int $id, int $auteur, ?int $etablissement): bool
+    public function assigner(int $id, int $auteur, int $etablissement): bool
     {
         $sql = 'UPDATE projet SET officiellement_assigne = 1, assigne_par = :auteur, assigne_le = NOW()
                 WHERE id_projet = :id AND est_confidentiel = 1 AND officiellement_assigne = 0
-                  AND archived_at IS NULL AND date_soumission IS NULL';
-        $params = [':id' => $id, ':auteur' => $auteur];
-        if ($etablissement !== null) {
-            $sql .= ' AND id_etablissement = :etab';
-            $params[':etab'] = $etablissement;
-        }
-        return $this->executeStatement($sql, $params) === 1;
+                  AND archived_at IS NULL AND date_soumission IS NULL
+                  AND id_etablissement = :etab';
+        return $this->executeStatement($sql, [
+            ':id' => $id,
+            ':auteur' => $auteur,
+            ':etab' => $etablissement,
+        ]) === 1;
     }
 
     public function changerStatut(int $idProjet, int $idAuteur, string $nouveauCode, string $commentaire, int $cause, string $issue): bool

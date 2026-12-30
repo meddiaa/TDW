@@ -94,7 +94,7 @@ class Auth
         if ($liste === 'archives' && self::hasRole('porteur')) {
             return 'archives';
         }
-        if ($liste === 'assignation' && self::hasRole(['gestionnaire', 'admin'])) {
+        if ($liste === 'assignation' && self::hasRole('gestionnaire')) {
             return 'assignation';
         }
         return in_array($liste, ['preparation', 'soumis', 'retard', 'clotures'], true) ? $liste : '';
@@ -102,6 +102,9 @@ class Auth
 
     public static function dashboardUrl(): string
     {
+        if (self::hasRole(['admin', 'ministere'])) {
+            return View::url('consultation', 'index');
+        }
         return View::url('espace', 'index');
     }
 }

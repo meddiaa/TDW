@@ -152,13 +152,15 @@ class ProjetController extends Controller
 
     public function assigner(): void
     {
-        $this->requireRole(['gestionnaire', 'admin']);
+        // L'assignation appartient à l'établissement qui suit le dossier.
+        // Le ministère conserve une consultation nationale en lecture seule.
+        $this->requireRole('gestionnaire');
         $this->requireCsrf();
         $id = (int) ($_POST['id_projet'] ?? 0);
-        $etab = Auth::hasRole('admin') ? null : (int) Auth::etablissementId();
-        $ok = (new ProjetModel())->assigner($id, (int) Auth::id(), $etab);
+        $etab = (int) Auth::etablissementId();
+        $ok = $etab > 0 && (new ProjetModel())->assigner($id, (int) Auth::id(), $etab);
         if ($ok) {
-            $this->audit('assignation_projet', 'Assignation officielle du dossier confidentiel.', 'projet', $id);
+            $this->journalAudit('assignation_projet', 'Assignation officielle du dossier confidentiel.', 'projet', $id);
         }
         Session::flash($ok ? 'success' : 'error', $ok ? 'Dossier assigné au porteur.' : 'Ce dossier ne peut pas être assigné.');
         $this->redirect(View::url('projet', 'detail', ['id' => $id]));
@@ -185,7 +187,7 @@ class ProjetController extends Controller
         } elseif (!$projetModel->changerStatut($idProjet, Auth::id(), $nouveauStatut, $commentaire, $cause, $issue)) {
             Session::flash('error', 'Cette transition n’est pas autorisée depuis le statut actuel.');
         } else {
-            $this->audit('transition_projet', 'Passage du projet vers le statut ' . $nouveauStatut . '.', 'projet', $idProjet);
+            $this->journalAudit('transition_projet', 'Passage du projet vers le statut ' . $nouveauStatut . '.', 'projet', $idProjet);
             Session::flash('success', 'Le statut du projet a été mis à jour.');
         }
         $this->redirect(View::url('projet', 'detail', ['id' => $idProjet]));
@@ -203,7 +205,7 @@ class ProjetController extends Controller
         $restaurer = ($_POST['operation'] ?? '') === 'restaurer';
         $ok = (new ProjetModel())->archiver($idProjet, Auth::id() ?? 0, $restaurer);
         if ($ok) {
-            $this->audit($restaurer ? 'restauration_projet' : 'archivage_projet', ($restaurer ? 'Restauration' : 'Archivage') . ' du dossier.', 'projet', $idProjet);
+            $this->journalAudit($restaurer ? 'restauration_projet' : 'archivage_projet', ($restaurer ? 'Restauration' : 'Archivage') . ' du dossier.', 'projet', $idProjet);
         }
         Session::flash($ok ? 'success' : 'error', $ok
             ? ($restaurer ? 'Le projet a été restauré.' : 'Le projet a été archivé.')
@@ -251,12 +253,12 @@ class ProjetController extends Controller
         $expiration = $this->echeance($projet);
         if (!$expiration) return false;
         $expire = new DateTimeImmutable('today') > $expiration;
-        return $expire ? Auth::hasRole(['gestionnaire', 'admin']) : Auth::hasRole('porteur');
+        return $expire ? Auth::hasRole('gestionnaire') : Auth::hasRole('porteur');
     }
 
     public function retour(): void
     {
-        $this->requireRole(['porteur', 'gestionnaire', 'admin']);
+        $this->requireRole(['porteur', 'gestionnaire']);
         $this->requireCsrf();
         $idProjet = (int) ($_POST['id_projet'] ?? 0);
         $projetModel = new ProjetModel();
@@ -289,7 +291,7 @@ class ProjetController extends Controller
         } elseif (!$projetModel->enregistrerRetour($idProjet, Auth::id() ?? 0, $decision, $organisme, $dateRetour, $motif, $commentaires, $recommandations, $relais, $cause)) {
             Session::flash('error', 'Le retour ne peut pas être ajouté dans le statut actuel.');
         } else {
-            $this->audit('retour_externe', 'Enregistrement d’un retour externe (' . $decision . ').', 'projet', $idProjet);
+            $this->journalAudit('retour_externe', 'Enregistrement d’un retour externe (' . $decision . ').', 'projet', $idProjet);
             Session::flash('success', 'Le retour externe a été enregistré.');
         }
         $this->redirect(View::url('projet', 'detail', ['id' => $idProjet]));

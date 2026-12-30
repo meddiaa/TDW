@@ -21,7 +21,7 @@ class AuthController extends Controller
             $user = $userModel->trouverParIdentifiantOuEmail($values['identifiant']);
 
             if ($user === null || !password_verify($motDePasse, $user['mot_de_passe'])) {
-                $this->audit('connexion_refusee', 'Tentative de connexion échouée pour ' . substr($values['identifiant'], 0, 80) . '.', 'utilisateur', null);
+                $this->journalAudit('connexion_refusee', 'Tentative de connexion échouée pour ' . substr($values['identifiant'], 0, 80) . '.', 'utilisateur', null);
                 Session::flash('error', 'Identifiant ou mot de passe incorrect.');
             } elseif (!$user['actif'] || $user['archived_at']) {
                 Session::flash('error', 'Ce compte est désactivé.');
@@ -29,7 +29,7 @@ class AuthController extends Controller
                 Session::flash('warning', 'Votre rattachement à l’établissement est encore en attente d’approbation.');
             } else {
                 Auth::login($user);
-                $this->audit('connexion', 'Connexion réussie de ' . $user['login'] . '.', 'utilisateur', (int) $user['id_utilisateur']);
+                $this->journalAudit('connexion', 'Connexion réussie de ' . $user['login'] . '.', 'utilisateur', (int) $user['id_utilisateur']);
                 Session::flash('success', 'Connexion réussie.');
                 $fiche = Session::get('fiche_apres_connexion');
                 Session::remove('fiche_apres_connexion');
@@ -97,7 +97,7 @@ class AuthController extends Controller
                     'id_etablissement' => (int) $values['id_etablissement'],
                     'mot_de_passe' => $password,
                 ]);
-                $this->audit('inscription', 'Nouvelle demande d’inscription : ' . $values['login'] . ' (' . $values['email'] . ').', 'utilisateur', null);
+                $this->journalAudit('inscription', 'Nouvelle demande d’inscription : ' . $values['login'] . ' (' . $values['email'] . ').', 'utilisateur', null);
                 Session::flash('success', "Inscription enregistree. Votre demande est en attente de confirmation par l'administration.");
                 $this->redirect(View::url('auth', 'login'));
             }
@@ -120,9 +120,10 @@ class AuthController extends Controller
         if ($this->isPost()) {
             $this->requireCsrf();
             if (Auth::check()) {
-                $this->audit('deconnexion', 'Déconnexion de ' . (Auth::user()['login'] ?? 'utilisateur') . '.', 'utilisateur', Auth::id());
+                $this->journalAudit('deconnexion', 'Déconnexion de ' . (Auth::user()['login'] ?? 'utilisateur') . '.', 'utilisateur', Auth::id());
             }
             Auth::logout();
+            $this->journalAudit('deconnexion', 'Déconnexion volontaire de la session.');
             Session::flash('success', 'Vous êtes déconnecté.');
         }
         $this->redirect(View::url('accueil', 'index'));
@@ -150,8 +151,9 @@ class AuthController extends Controller
             $statut = (string) ($_POST['statut'] ?? '');
             $cible = (int) ($_POST['id_utilisateur'] ?? 0);
             $ok = (new UtilisateurModel())->statuerAdhesion($cible, $statut, Auth::id() ?? 0, $idEtab);
+            if ($ok) $this->journalAudit('adhesion_compte', 'D?cision administrative sur une demande de chercheur (' . $statut . ').', 'utilisateur', (int) ($_POST['id_utilisateur'] ?? 0));
             if ($ok) {
-                $this->audit('adhesion', 'Demande d’adhésion ' . ($statut === 'approuvee' ? 'approuvée' : 'refusée') . '.', 'utilisateur', $cible);
+                $this->journalAudit('adhesion', 'Demande d’adhésion ' . ($statut === 'approuvee' ? 'approuvée' : 'refusée') . '.', 'utilisateur', $cible);
             }
             Session::flash($ok ? 'success' : 'error', $ok ? 'La demande d’adhésion a été mise à jour.' : 'Demande indisponible.');
             $this->redirect(View::url('auth', 'adhesions'));

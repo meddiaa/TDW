@@ -181,7 +181,7 @@ class ProjetView extends View
     private function actions(): string
     {
         $p = $this->context['projet'];
-        if (Auth::hasRole(['gestionnaire', 'admin']) && $p['est_confidentiel']
+        if (Auth::hasRole('gestionnaire') && $p['est_confidentiel']
             && !$p['officiellement_assigne'] && !$p['archived_at'] && !$p['date_soumission']) {
             return '<section class="tdw-panel p-4"><h2 class="h5">Idée confidentielle</h2>'
                 . '<p>Après assignation, ' . self::e($p['porteur_nom']) . ' pourra compléter le dossier.</p>'

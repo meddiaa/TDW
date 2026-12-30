@@ -17,6 +17,7 @@ class SauvegardeView extends GestionView
             . '<input type="hidden" name="format" value="restaurer"><label class="gestion-champ">Sauvegarde JSON (5 Mo maximum)'
             . '<input class="form-control" type="file" name="copie" accept=".json" required></label>'
             . self::champ('actuel', 'Votre mot de passe', '', 'password')
+            . '<label class="form-check my-3"><input class="form-check-input" type="checkbox" name="confirmation_critique" value="1" required> Je confirme la restauration de cette sauvegarde dans une nouvelle base.</label>'
             . '<div class="gestion-actions"><button class="btn tdw-btn-primary" data-confirm="Confirmer la restauration de cette sauvegarde dans une nouvelle base MySQL ?">Créer une copie</button></div>';
         if ($copie) $html .= '<p class="gestion-large">Dernière base créée <strong>' . self::e($copie) . '</strong></p>';
         self::page($context, 'sauvegarde', 'Sauvegardes', $html . '</form></div>');

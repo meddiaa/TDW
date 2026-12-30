@@ -3,6 +3,11 @@ if (!defined('TDW_APP')) { http_response_code(403); exit('Accès direct interdit
 
 class AdminController extends Controller
 {
+    public function audit(): void
+    {
+        $this->journal();
+    }
+
     public function journal(): void
     {
         $this->requireRole('admin');
@@ -65,7 +70,7 @@ class AdminController extends Controller
                 }
                 if (isset($_POST['retirer_logo'])) $p['logo_site'] = '';
                 (new AdminModel())->parametres($p);
-                $this->audit('parametres_site', 'Mise à jour de l’accueil et des paramètres du site.', 'parametre_site', null);
+                $this->journalAudit('parametres_site', 'Mise à jour de l’accueil et des paramètres du site.', 'parametre_site', null);
                 Session::flash('success', 'Paramètres enregistrés.');
                 $this->redirect(View::url('admin'));
             } catch (PDOException $e) {
@@ -110,7 +115,8 @@ class AdminController extends Controller
             $archiver = ($_POST['basculer_etat'] === 'archiver');
             if ($cible && isset($rows[$cible])) {
                 $model->basculerArchivage($table, $cible, $archiver);
-                $this->audit($archiver ? 'archivage_referentiel' : 'restauration_referentiel', ($archiver ? 'Retrait' : 'Restauration') . ' dans ' . $table . '.', $table, $cible);
+                $this->journalAudit($archiver ? 'archivage_referentiel' : 'restauration_referentiel', ($archiver ? 'Archivage' : 'Restauration') . ' d’une entrée administrative.', $table, $cible);
+                $this->journalAudit($archiver ? 'archivage_referentiel' : 'restauration_referentiel', ($archiver ? 'Retrait' : 'Restauration') . ' dans ' . $table . '.', $table, $cible);
                 Session::flash('success', $archiver ? 'Partenaire retiré de la vitrine publique.' : 'Partenaire restauré dans la vitrine publique.');
             }
             $this->redirect($url);
@@ -120,7 +126,7 @@ class AdminController extends Controller
             try {
                 $data = $this->valider($table, $id, $rows, $options);
                 $model->enregistrer($table, $id, $data);
-                $this->audit($id ? 'modification_referentiel' : 'creation_referentiel', ($id ? 'Modification' : 'Ajout') . ' dans ' . $table . '.', $table, $id ?: null);
+                $this->journalAudit($id ? 'modification_referentiel' : 'creation_referentiel', ($id ? 'Modification' : 'Ajout') . ' dans ' . $table . '.', $table, $id ?: null);
                 Session::flash('success', 'Enregistrement effectué.');
                 $this->redirect($url);
             } catch (PDOException $e) {
